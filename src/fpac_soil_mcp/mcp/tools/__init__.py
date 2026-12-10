@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from fpac_soil_mcp.mcp.tools.cdl_tools import analyze_cdl_context, analyze_cdl_histogram
 from fpac_soil_mcp.mcp.tools.exemption_tools import check_urban_area_exemption
+from fpac_soil_mcp.mcp.tools.farmers_market_tools import search_farmers_markets
 from fpac_soil_mcp.mcp.tools.fppa_tools import (
     explain_fppa_screening_scope,
     list_farmland_classes,
@@ -47,6 +48,7 @@ __all__ = [
     "list_farmland_classes",
     "register_fppa_tools",
     "register_tools",
+    "search_farmers_markets",
 ]
 
 
@@ -134,6 +136,14 @@ def register_tools(mcp: FastMCP) -> None:
             "only; they do not assign agricultural classes, farmland status, or Criterion 2 perimeter percentages."
         ),
     )(analyze_cdl_context)
+    mcp.tool(
+        name="search_farmers_markets",
+        description=(
+            "Search USDA Local Food Portal Farmers Market directory listings within a radius of a WGS84 point. "
+            "Returns directory context only; it does not establish current operation, active farming, or an "
+            "official FPPA or LESA determination."
+        ),
+    )(search_farmers_markets)
     mcp.tool(
         name="analyze_corridor_fppa",
         description=(

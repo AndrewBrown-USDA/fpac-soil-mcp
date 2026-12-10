@@ -50,3 +50,44 @@ Paths below are relative to `apps/agent-fpac-soil-openai-sdk/frontend/client/src
 - ADR 0003 only requires the notice on every result; the notice-first order came from ADR 0017 / the earlier visual work, so ADR 0017 is the one amended.
 - Out of scope, needs your approval: the server still tags the `farmland_classes` map layer as `authority="machine_estimate"` (`src/fpac_soil_mcp/domain/polygon_analyzer.py` L599), so the legend still says "Preliminary Machine Estimate. Source: ..." for farmland classes. Changing that is an MCP server change (`reference_data`?) and would touch server tests and ADR 0017.
 - Wiring alternative labels to the tool call later needs `createCorridorInput`, the `geo.py` corridor request model and `screen_corridor` (`alternative_id`), plus tests.
+
+---
+
+# TODO: USDA Farmers Market API Connection
+
+## Goal
+Add an optional MCP connection to the USDA Local Food Portal Farmers Market API, modeled on the NASS QuickStats integration, initially supporting coordinate-and-radius searches with its API key stored outside the repository in a persistent Windows user environment variable.
+
+## Tasks
+
+### 1. Confirm API contract and configuration
+- [x] Confirm the portal's request/response behavior and required `apikey`, `x`, `y`, and `radius` parameters against its published API documentation, without exposing a real API key.
+- [x] Add optional `USDA_LOCAL_FOOD_API_KEY`, endpoint, and enablement settings; keep application startup valid when the key is absent and integration disabled.
+- [x] Document local Windows user-environment setup; do not place a real key in `.env`, source, tests, logs, or this chat.
+
+### 2. Implement Farmers Market client and response model
+- [x] Add a typed client using the shared retrying HTTP helper and the fixed USDA Farmers Market endpoint.
+- [x] Validate coordinate ranges and radius limits (positive and no greater than the API's 100-mile maximum) before making requests.
+- [x] Parse the returned JSON listing array into a validated response with explicit success, unavailable, and error states plus source and retrieval provenance.
+- [x] Return a structured unavailable result when disabled or when the API key is not configured; never log the API key or include it in error messages.
+
+### 3. Expose the initial MCP search
+- [x] Add and register a Farmers Market search tool taking longitude, latitude, and radius, following existing MCP tool conventions.
+- [x] Describe results as directory listings and contextual farm-support information, not as proof of service availability, active farming, or an official FPPA/LESA determination.
+- [x] Update tool metadata and user documentation for the new capability and its optional credential.
+
+### 4. Test and validate
+- [x] Add mocked tests for request parameters, valid results, empty results, invalid coordinates/radius, missing key, disabled integration, malformed data, and upstream failures.
+- [x] Verify the API key is not returned in response payloads, logs, or error text.
+- [x] Run focused tests and the repository offline validation target (1,134 passed, 3 skipped); Ruff lint/format were attempted but Windows denied launching Ruff with `WinError 5`.
+
+## Notes
+- User selected coordinate-radius search as the first supported lookup mode; other documented search modes are out of scope for this plan.
+- User selected a persistent Windows user environment variable for the credential. The variable is configured in the Windows user environment; this VS Code process predates that change, so restart VS Code or open a fresh process to inherit it. Never send or log its value.
+- The portal documents `https://www.usdalocalfoodportal.com/api/farmersmarket/`, requires a location query, and accepts `x`/`y`/`radius` with radius in miles capped at 100. Confirm exact response behavior before implementation.
+- Preserve existing TODO history and keep all tests offline/mocked by default.
+- Initial live requests returned HTTP 403 because the portal filters the default HTTP client User-Agent. A transparent `Mozilla/5.0 (compatible; FPAC-Soil-MCP/0.7.0)` User-Agent succeeded. The live response is an object containing a `data` listing array (the portal docs describe a bare array), so the client accepts both formats. The public tool then returned 30 listings for `x=-84`, `y=42`, `radius=30` on 2026-12-10. No key or listing contents were printed.
+
+## Discovered Tasks
+- [x] Require each Farmers Market listing to have a non-empty `listing_name` so HTTP 200 error-shaped records cannot produce a successful search response; cover the live `data` envelope and blank names with regression tests.
+- [x] Run focused tests and diff checks, then commit and push the fix to PR #135.

@@ -118,6 +118,7 @@ The implementation is organized into transport and registration (`mcp/`), domain
 | [USDA NRCS Soil Data Access (SDA)](https://sdmdataaccess.nrcs.usda.gov/) | SSURGO soil map units, farmland classifications, geometry, and selected soil interpretations. | Soil inventory data; not a site-specific agency determination. |
 | [USDA NASS Cropland Data Layer (CDL)](https://www.nass.usda.gov/Research_and_Science/Cropland/Release/) | Annual mapped land-cover class distributions for project areas and nearby zones. | Mapped classes are not evidence of current activity, ownership, or official farmland status. |
 | [USDA NASS Quick Stats](https://quickstats.nass.usda.gov/) | Optional county-level agricultural statistics used for context in corridor screening. | Disabled by default; requires `NASS_ENABLED=true` and an API key. Agricultural Census or survey summaries, not parcel-level measurements. |
+| [USDA Local Food Portal Farmers Market Directory](https://www.usdalocalfoodportal.com/fe/datasharing/) | Optional Farmers Market directory listings near a requested location. | Disabled by default; requires `USDA_LOCAL_FOOD_ENABLED=true` and an API key. Directory listings are contextual information and may not establish current operation or service availability. |
 | [U.S. Census Bureau TIGERweb](https://tigerweb.geo.census.gov/) | Census urban-area and county boundaries. | Boundary overlap is screening context and should be confirmed for formal review. |
 
 CDL results include observed class codes and labels, class counts or shares, product vintage, coverage status, and source provenance. The context tool summarizes the area of interest, a one-mile exterior ring, and a 30-metre exterior band when complete coverage can be established. The histogram tool accepts caller-selected CDL class codes; neither tool assigns farmland classes, decides whether land is actively farmed, or automatically scores Site Assessment Criterion 2. Analysts may provide Criterion 2 points as Site Assessment inputs with a rationale; those proposed points are not an official NRCS score.
@@ -273,6 +274,7 @@ Tools accept validated coordinates, map-unit keys, or GeoJSON geometries. Full i
 | `analyze_farmland_by_polygon` | Summarize soil map units, farmland classes, acreage, urban context, and optional productivity ratings in a project area. |
 | `analyze_cdl_histogram` | Summarize selected Cropland Data Layer classes in a project area. |
 | `analyze_cdl_context` | Summarize mapped Cropland Data Layer classes in the project area and two surrounding zones. |
+| `search_farmers_markets` | Find USDA Local Food Portal Farmers Market directory listings near a coordinate. |
 | `analyze_corridor_fppa` | Summarize soil and agricultural context along a linear corridor, by county, with optional alternatives. |
 | `calculate_preliminary_lesa` | Calculate preliminary LESA screening context from supplied project information and available soil data. |
 
@@ -299,7 +301,7 @@ For network transports, `GET /health` reports service health and `GET /meta` rep
 
 ## Configuration
 
-The default transport is `stdio`, suitable for a local MCP client. For a network deployment, set `MCP_TRANSPORT` to `sse` or `http` and configure `MCP_HOST` and `MCP_PORT` for the deployment environment. USDA NASS Quick Stats is disabled by default; enable it with `NASS_ENABLED=true` and provide `NASS_API_KEY`. See [`.env.example`](.env.example) for supported settings.
+The default transport is `stdio`, suitable for a local MCP client. For a network deployment, set `MCP_TRANSPORT` to `sse` or `http` and configure `MCP_HOST` and `MCP_PORT` for the deployment environment. USDA NASS Quick Stats is disabled by default; enable it with `NASS_ENABLED=true` and provide `NASS_API_KEY`. The USDA Local Food Portal Farmers Market integration is also disabled by default; enable it with `USDA_LOCAL_FOOD_ENABLED=true` and set `USDA_LOCAL_FOOD_API_KEY`. On Windows, add the key through **Edit environment variables for your account** under User variables so it persists outside the repository and is inherited by newly opened terminals. Do not commit or share the key. See [`.env.example`](.env.example) for supported settings.
 
 ## Evaluation
 

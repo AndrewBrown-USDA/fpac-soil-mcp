@@ -218,6 +218,54 @@ class CountyAgProfile(BaseModel):
         return self
 
 
+class FarmersMarketListing(BaseModel):
+    """One listing returned by the USDA Local Food Portal Farmers Market directory."""
+
+    model_config = ConfigDict(frozen=True, extra="allow")
+
+    listing_name: str
+    media_website: str | None = None
+    location_state: str | None = None
+    location_city: str | None = None
+    location_zipcode: str | None = None
+
+    @field_validator("listing_name")
+    @classmethod
+    def _validate_listing_name(cls, value: str) -> str:
+        return _validate_non_empty_str(value, "listing_name")
+
+
+class FarmersMarketSearchResponse(BaseModel):
+    """Directory listings returned for a coordinate-radius search."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    status: IntegrationStatus
+    longitude: float = Field(ge=-180, le=180)
+    latitude: float = Field(ge=-90, le=90)
+    radius_miles: float = Field(gt=0, le=100)
+    listings: list[FarmersMarketListing] = Field(default_factory=list)
+    provenance: Provenance
+    error_message: str | None = None
+    limitations: list[str] = Field(
+        default_factory=lambda: [
+            "Directory listings are contextual information and may not establish current operation or "
+            "service availability.",
+            "This result does not establish active farming or constitute an official FPPA or LESA "
+            "determination.",
+        ]
+    )
+
+    @model_validator(mode="after")
+    def _validate_status_fields(self) -> FarmersMarketSearchResponse:
+        if self.status in {IntegrationStatus.ERROR, IntegrationStatus.UNAVAILABLE}:
+            if not self.error_message:
+                raise ValueError(f"error_message is required when status is '{self.status.value}'.")
+        elif self.error_message is not None:
+            raise ValueError("error_message must be omitted when status is 'success'.")
+        return self
+
+
 class SoilInterpretationRecord(BaseModel):
     """SSURGO Soil Interpretation or NCCPI rating from USDA NRCS SDA."""
 
