@@ -87,3 +87,7 @@ Add an optional MCP connection to the USDA Local Food Portal Farmers Market API,
 - The portal documents `https://www.usdalocalfoodportal.com/api/farmersmarket/`, requires a location query, and accepts `x`/`y`/`radius` with radius in miles capped at 100. Confirm exact response behavior before implementation.
 - Preserve existing TODO history and keep all tests offline/mocked by default.
 - Initial live requests returned HTTP 403 because the portal filters the default HTTP client User-Agent. A transparent `Mozilla/5.0 (compatible; FPAC-Soil-MCP/0.7.0)` User-Agent succeeded. The live response is an object containing a `data` listing array (the portal docs describe a bare array), so the client accepts both formats. The public tool then returned 30 listings for `x=-84`, `y=42`, `radius=30` on 2026-12-10. No key or listing contents were printed.
+
+## Discovered Tasks
+- [x] Require each Farmers Market listing to have a non-empty `listing_name` so HTTP 200 error-shaped records cannot produce a successful search response; cover the live `data` envelope and blank names with regression tests.
+- [x] Run focused tests and diff checks, then commit and push the fix to PR #135.

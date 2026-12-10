@@ -223,11 +223,16 @@ class FarmersMarketListing(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="allow")
 
-    listing_name: str | None = None
+    listing_name: str
     media_website: str | None = None
     location_state: str | None = None
     location_city: str | None = None
     location_zipcode: str | None = None
+
+    @field_validator("listing_name")
+    @classmethod
+    def _validate_listing_name(cls, value: str) -> str:
+        return _validate_non_empty_str(value, "listing_name")
 
 
 class FarmersMarketSearchResponse(BaseModel):

@@ -194,7 +194,15 @@ def test_farmers_market_client_sanitizes_request_exception(
     assert secret not in caplog.text
 
 
-@pytest.mark.parametrize("payload", [{"error": "bad key"}, ["not a listing"]])
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"error": "bad key"},
+        ["not a listing"],
+        {"data": [{"error": "authorization failed"}]},
+        {"data": [{"listing_name": "  "}]},
+    ],
+)
 def test_farmers_market_client_rejects_malformed_listing_payload(
     monkeypatch: pytest.MonkeyPatch,
     payload: object,
