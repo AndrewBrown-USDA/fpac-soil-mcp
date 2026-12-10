@@ -314,7 +314,7 @@ def _gold_scenario(case_id: str) -> dict[str, Any]:
 
 
 def test_manifest_parser_reads_expected_counts(manifest: dict[str, set[str]]) -> None:
-    assert len(manifest["tools"]) == 12
+    assert len(manifest["tools"]) == 13
     assert len(manifest["resources"]) == 4
     assert len(manifest["prompts"]) == 4
 
@@ -361,6 +361,7 @@ async def test_public_tool_metadata_is_complete_and_action_oriented() -> None:
         "analyze_corridor_fppa",
         "explain_fppa_screening_scope",
         "list_farmland_classes",
+        "search_farmers_markets",
     }
     action_starts = (
         "query",
@@ -371,6 +372,7 @@ async def test_public_tool_metadata_is_complete_and_action_oriented() -> None:
         "screen",
         "provides",
         "list",
+        "search",
     )
     async with fastmcp.Client(create_mcp_server()) as client:
         tools = await client.list_tools()
