@@ -20,7 +20,7 @@ def test_prepare_frontend_installs_and_builds_by_default(monkeypatch, tmp_path):
 
     def npm_run(command, **kwargs):
         calls.append((command, kwargs["cwd"]))
-        return SimpleNamespace(returncode=0, stderr="")
+        return SimpleNamespace(returncode=0)
 
     monkeypatch.setattr(start_app.shutil, "which", lambda _: "npm")
     monkeypatch.setattr(start_app.subprocess, "run", npm_run)
@@ -30,6 +30,19 @@ def test_prepare_frontend_installs_and_builds_by_default(monkeypatch, tmp_path):
         (["npm", "ci"], tmp_path),
         (["npm", "run", "build"], tmp_path),
     ]
+
+
+def test_prepare_frontend_reports_npm_failure(monkeypatch, tmp_path, capsys):
+    monkeypatch.delenv("FPAC_FRONTEND_PREBUILT", raising=False)
+    monkeypatch.setattr(start_app.shutil, "which", lambda _: "npm")
+    monkeypatch.setattr(
+        start_app.subprocess,
+        "run",
+        lambda *args, **kwargs: SimpleNamespace(returncode=1),
+    )
+
+    assert not start_app.prepare_frontend(tmp_path)
+    assert "npm ci failed with exit code 1." in capsys.readouterr().out
 
 
 def test_ui_only_starts_frontend_without_backend(monkeypatch, tmp_path):

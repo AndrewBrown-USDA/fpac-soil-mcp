@@ -50,10 +50,10 @@ def prepare_frontend(frontend_dir: Path) -> bool:
     for args, desc in [(["ci"], "ci"), (["run", "build"], "build")]:
         print(f"Running npm {desc}...")
         result = subprocess.run(  # nosemgrep: dangerous-subprocess-use-audit
-            [npm, *args], cwd=frontend_dir, capture_output=True, text=True
+            [npm, *args], check=False, cwd=frontend_dir
         )
         if result.returncode != 0:
-            print(f"npm {desc} failed: {result.stderr}")
+            print(f"npm {desc} failed with exit code {result.returncode}.")
             return False
     return True
 
