@@ -30,3 +30,38 @@ def test_prepare_frontend_installs_and_builds_by_default(monkeypatch, tmp_path):
         (["npm", "ci"], tmp_path),
         (["npm", "run", "build"], tmp_path),
     ]
+
+
+def test_ui_only_starts_frontend_without_backend(monkeypatch, tmp_path):
+    manager = start_app.ProcessManager(ui_only=True)
+    calls = []
+
+    class Process:
+        pid = 123
+        returncode = 1
+
+        def poll(self):
+            return self.returncode
+
+        def terminate(self):
+            pass
+
+        def wait(self, timeout=None):
+            return self.returncode
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(start_app, "load_dotenv", lambda **_: None)
+    monkeypatch.setattr(manager, "check_ports", lambda: None)
+    monkeypatch.setattr(start_app, "prepare_frontend", lambda _: True)
+    monkeypatch.setattr(start_app.shutil, "which", lambda _: "npm")
+
+    def start_process(cmd, *args, **kwargs):
+        calls.append(cmd)
+        manager.failed.set()
+        return Process()
+
+    monkeypatch.setattr(manager, "start_process", start_process)
+
+    assert manager.run() == 1
+    assert calls == [["npm", "run", "start"]]
+    assert not (tmp_path / "backend.log").exists()

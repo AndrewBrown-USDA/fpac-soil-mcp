@@ -22,8 +22,12 @@ Run locally from this directory (needs Databricks auth and a `.env` copied from 
 ```bash
 uv run start-app          # agent server + chat UI (npm ci, build, start in frontend/)
 uv run start-app --no-ui  # agent server only; also the fallback when frontend/package.json is missing
+uv run start-app --ui-only # frontend only; no model/backend APIs
 uv run start-server       # agent server only
 ```
+
+From the repository root, use `make app-run` for the backend and UI, or
+`make app-ui` for the UI without starting the backend.
 
 ## Find Things
 

@@ -155,6 +155,24 @@ tool traces; do not use this with personal data or Section 1619 producer data
 unless the environment is approved for that information. The out-of-band map
 screening/map routes remain deliberately untraced.
 
+### UI only (no model or Databricks)
+
+From the repository root, run:
+
+```bash
+make app-ui
+```
+
+This skips the Python agent backend and any model or Databricks startup. It
+installs/builds the frontend if needed and serves it on `CHAT_APP_PORT`
+(default `3000`). The interface loads, but chat, map screening, and other
+backend API actions are unavailable. The equivalent command from this directory
+is `uv run start-app --ui-only`.
+
+To run both the backend and chat UI locally, use `make app-run` from the
+repository root (equivalent to `uv run start-app` here). Backend model and MCP
+configuration requirements still apply.
+
 ### Dev trial apps
 
 Branch trials use two dev apps deployed from git on the feature branch, so the
@@ -245,7 +263,8 @@ If the MCP server cannot be reached, the agent tells the user that the tools are
    uv run start-app
    ```
 
-   Query your agent via the UI (http://localhost:8000) or REST API:
+   Open the UI at `http://localhost:3000` by default (or the configured
+   `CHAT_APP_PORT`). The agent API listens on `http://localhost:8000` by default:
 
    **Advanced server options:**
 
