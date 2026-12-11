@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node ../node_modules/tsx/dist/cli.mjs watch --inspect src/index.ts",
     "build": "tsdown",
-    "start": "node --env-file-if-exists ../.env dist/index.mjs"
+    "start": "node --env-file-if-exists ../.env -e \"process.env.NODE_ENV='production'; import('./dist/index.mjs')\""
   },
   "dependencies": {
     "@databricks/chatbot-ai-sdk-providers": "*",

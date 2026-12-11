@@ -19,7 +19,10 @@ def test_frontend_start_script_uses_cross_platform_command():
     package_json = Path(__file__).parents[1] / "frontend" / "server" / "package.json"
     start_script = json.loads(package_json.read_text())["scripts"]["start"]
 
-    assert start_script == "node --env-file-if-exists ../.env dist/index.mjs"
+    assert start_script == (
+        "node --env-file-if-exists ../.env "
+        "-e \"process.env.NODE_ENV='production'; import('./dist/index.mjs')\""
+    )
 
 
 def test_start_process_decodes_utf8_output(monkeypatch):
