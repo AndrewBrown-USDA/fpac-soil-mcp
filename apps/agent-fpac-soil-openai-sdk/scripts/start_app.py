@@ -309,6 +309,7 @@ class ProcessManager:
 
     def run(self, backend_args=None):
         configure_console_output()
+        caller_api_proxy = os.environ.get("API_PROXY")
         load_dotenv(dotenv_path=Path(__file__).parent.parent / ".env", override=True)
         if self.screening and not os.environ.get("FPAC_MCP_URL", "").strip():
             print("ERROR: UI screening mode requires FPAC_MCP_URL for the local MCP server.")
@@ -378,6 +379,8 @@ class ProcessManager:
                 frontend_env = {**os.environ, "NODE_ENV": "production"}
                 if self.ui_only:
                     frontend_env["FPAC_LOCAL_UI_AUTH"] = "1"
+                    if caller_api_proxy is not None:
+                        frontend_env["API_PROXY"] = caller_api_proxy
                 if self.screening:
                     frontend_env["FPAC_SCREENING_API_PROXY"] = f"http://127.0.0.1:{self.port}"
                 self.frontend_process = self.start_process(

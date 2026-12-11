@@ -171,7 +171,11 @@ def test_ui_only_starts_frontend_without_starting_agent_backend(monkeypatch, tmp
             return self.returncode
 
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(start_app, "load_dotenv", lambda **_: None)
+
+    def load_dotenv_with_proxy(**_):
+        start_app.os.environ["API_PROXY"] = "http://dotenv:8000/invocations"
+
+    monkeypatch.setattr(start_app, "load_dotenv", load_dotenv_with_proxy)
     monkeypatch.setattr(manager, "check_ports", lambda: None)
     monkeypatch.setattr(start_app, "prepare_frontend", lambda _: True)
     monkeypatch.setattr(start_app.shutil, "which", lambda _: "npm")
@@ -219,6 +223,7 @@ def test_ui_screening_starts_screen_service_and_frontend_only(monkeypatch, tmp_p
     monkeypatch.setattr(start_app.shutil, "which", lambda _: "npm")
     monkeypatch.setattr(start_app, "terminate_process_tree", lambda _: None)
     monkeypatch.setenv("FPAC_MCP_URL", "http://127.0.0.1:8001/mcp")
+    monkeypatch.delenv("API_PROXY", raising=False)
     monkeypatch.delenv("FPAC_LOCAL_DEV", raising=False)
 
     def start_process(cmd, name, log_file, patterns, **kwargs):
