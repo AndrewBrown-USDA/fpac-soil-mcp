@@ -16,6 +16,7 @@ See 'uv run start-server --help' for available options.
 
 import argparse
 import contextlib
+import hashlib
 import os
 import re
 import shutil
@@ -40,6 +41,65 @@ BACKEND_READY = [r"Uvicorn running on", r"Application startup complete", r"Start
 FRONTEND_READY = [r"Server is running on http://localhost"]
 
 
+def configure_console_output():
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure:
+            reconfigure(errors="replace")
+
+
+def terminate_process_tree(process):
+    if process.poll() is None:
+        if os.name == "nt":
+            result = subprocess.run(
+                ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                check=False,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            if result.returncode != 0 and process.poll() is None:
+                print(
+                    f"WARNING: Could not terminate process tree for PID {process.pid} "
+                    f"(taskkill exit code {result.returncode}); terminating the parent process."
+                )
+                process.terminate()
+        else:
+            process.terminate()
+
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        process.kill()
+
+
+def frontend_dependency_fingerprint(frontend_dir: Path) -> str:
+    """Hash the frontend lockfile and workspace manifests that determine installed dependencies."""
+    manifest_paths = [
+        frontend_dir / "package.json",
+        frontend_dir / "package-lock.json",
+        *frontend_dir.glob("client/package.json"),
+        *frontend_dir.glob("server/package.json"),
+        *frontend_dir.glob("packages/*/package.json"),
+    ]
+    fingerprint = hashlib.sha256()
+    for path in sorted(manifest_paths):
+        if path.is_file():
+            fingerprint.update(path.relative_to(frontend_dir).as_posix().encode("utf-8"))
+            fingerprint.update(b"\0")
+            fingerprint.update(path.read_bytes())
+            fingerprint.update(b"\0")
+    return fingerprint.hexdigest()
+
+
+def frontend_dependencies_need_install(frontend_dir: Path) -> bool:
+    fingerprint_file = frontend_dir / "node_modules" / ".fpac-soil-mcp-dependencies.sha256"
+    if not fingerprint_file.is_file():
+        return True
+    return fingerprint_file.read_text(encoding="utf-8").strip() != frontend_dependency_fingerprint(
+        frontend_dir
+    )
+
+
 def prepare_frontend(frontend_dir: Path) -> bool:
     """Install and build the frontend unless an image already contains its assets."""
     if os.environ.get("FPAC_FRONTEND_PREBUILT", "").strip() == "1":
@@ -47,14 +107,27 @@ def prepare_frontend(frontend_dir: Path) -> bool:
         return True
 
     npm = shutil.which("npm") or "npm"
-    for args, desc in [(["ci"], "ci"), (["run", "build"], "build")]:
-        print(f"Running npm {desc}...")
+    if frontend_dependencies_need_install(frontend_dir):
+        print("Running npm ci...")
         result = subprocess.run(  # nosemgrep: dangerous-subprocess-use-audit
-            [npm, *args], check=False, cwd=frontend_dir
+            [npm, "ci"], check=False, cwd=frontend_dir
         )
         if result.returncode != 0:
-            print(f"npm {desc} failed with exit code {result.returncode}.")
+            print(f"npm ci failed with exit code {result.returncode}.")
             return False
+        fingerprint_file = frontend_dir / "node_modules" / ".fpac-soil-mcp-dependencies.sha256"
+        fingerprint_file.parent.mkdir(parents=True, exist_ok=True)
+        fingerprint_file.write_text(frontend_dependency_fingerprint(frontend_dir), encoding="utf-8")
+    else:
+        print("Skipping npm ci; frontend dependencies are up to date.")
+
+    print("Running npm build...")
+    result = subprocess.run(  # nosemgrep: dangerous-subprocess-use-audit
+        [npm, "run", "build"], check=False, cwd=frontend_dir
+    )
+    if result.returncode != 0:
+        print(f"npm build failed with exit code {result.returncode}.")
+        return False
     return True
 
 
@@ -172,11 +245,19 @@ class ProcessManager:
             print(f"Error monitoring {name}: {e}")
             self.failed.set()
 
-    def start_process(self, cmd, name, log_file, patterns, cwd=None):
+    def start_process(self, cmd, name, log_file, patterns, cwd=None, env=None):
         print(f"Starting {name}...")
         # cmd is always an argument list built by this script (never shell=True)
         process = subprocess.Popen(  # nosemgrep: dangerous-subprocess-use-audit
-            cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1, cwd=cwd
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            bufsize=1,
+            cwd=cwd,
+            env=env,
         )
 
         thread = threading.Thread(
@@ -189,7 +270,7 @@ class ProcessManager:
         print(f"\nLast 50 lines of {log_path}:")
         print("-" * 40)
         try:
-            lines = Path(log_path).read_text().splitlines()
+            lines = Path(log_path).read_text(encoding="utf-8", errors="replace").splitlines()
             print("\n".join(lines[-50:]))
         except FileNotFoundError:
             print(f"(no {log_path} found)")
@@ -205,15 +286,12 @@ class ProcessManager:
 
         for proc in [self.backend_process, self.frontend_process]:
             if proc:
-                try:
-                    proc.terminate()
-                    proc.wait(timeout=5)
-                except (subprocess.TimeoutExpired, Exception):
-                    proc.kill()
+                terminate_process_tree(proc)
 
         self.log_files.close()
 
     def run(self, backend_args=None):
+        configure_console_output()
         load_dotenv(dotenv_path=Path(__file__).parent.parent / ".env", override=True)
         if not os.environ.get("DATABRICKS_APP_NAME"):
             self.check_ports()
@@ -226,16 +304,18 @@ class ProcessManager:
             print(f"WARNING: Frontend package not found at {frontend_dir}; running backend only.")
             self.no_ui = True
 
-        if self.ui_only:
-            os.environ.pop("API_PROXY", None)
-        elif not self.no_ui:
+        if not self.no_ui and not self.ui_only:
             os.environ["API_PROXY"] = f"http://localhost:{self.port}/invocations"
 
         # Open log files
         if not self.ui_only:
-            self.backend_log = self.log_files.enter_context(open("backend.log", "w", buffering=1))
+            self.backend_log = self.log_files.enter_context(
+                open("backend.log", "w", buffering=1, encoding="utf-8", errors="replace")
+            )
         if not self.no_ui:
-            self.frontend_log = self.log_files.enter_context(open("frontend.log", "w", buffering=1))
+            self.frontend_log = self.log_files.enter_context(
+                open("frontend.log", "w", buffering=1, encoding="utf-8", errors="replace")
+            )
 
         try:
             if not self.ui_only:
@@ -254,12 +334,16 @@ class ProcessManager:
 
                 # npm may be a .cmd shim on Windows; resolve it without a shell.
                 npm = shutil.which("npm") or "npm"
+                frontend_env = {**os.environ, "NODE_ENV": "production"}
+                if self.ui_only:
+                    frontend_env["FPAC_LOCAL_UI_AUTH"] = "1"
                 self.frontend_process = self.start_process(
                     [npm, "run", "start"],
                     "frontend",
                     self.frontend_log,
                     FRONTEND_READY,
                     cwd=frontend_dir,
+                    env=frontend_env,
                 )
 
                 if self.ui_only:
@@ -327,7 +411,7 @@ def main():
     parser.add_argument(
         "--ui-only",
         action="store_true",
-        help="Run the frontend only; agent and backend API requests are unavailable",
+        help="Run the frontend without starting the agent backend",
     )
     args, backend_args = parser.parse_known_args()
     if args.no_ui and args.ui_only:
