@@ -17,17 +17,19 @@ make app-test
 make app-frontend-check
 ```
 
-Run locally from this directory (needs Databricks auth and a `.env` copied from `.env.example`):
+Run locally from this directory (the agent backend/model needs Databricks auth
+and a `.env` copied from `.env.example`; UI-only startup does not):
 
 ```bash
 uv run start-app          # agent server + chat UI (npm ci, build, start in frontend/)
 uv run start-app --no-ui  # agent server only; also the fallback when frontend/package.json is missing
-uv run start-app --ui-only # frontend only; no model/backend APIs
+uv run start-app --ui-only # frontend only; does not start the agent backend
 uv run start-server       # agent server only
 ```
 
 From the repository root, use `make app-run` for the backend and UI, or
-`make app-ui` for the UI without starting the backend.
+`make app-ui` for the UI without starting the local agent backend. The frontend
+uses an existing `API_PROXY` configuration if one is set.
 
 ## Find Things
 

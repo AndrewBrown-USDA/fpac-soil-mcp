@@ -155,7 +155,7 @@ tool traces; do not use this with personal data or Section 1619 producer data
 unless the environment is approved for that information. The out-of-band map
 screening/map routes remain deliberately untraced.
 
-### UI only (no model or Databricks)
+### UI-only startup
 
 From the repository root, run:
 
@@ -163,11 +163,19 @@ From the repository root, run:
 make app-ui
 ```
 
-This skips the Python agent backend and any model or Databricks startup. It
-installs/builds the frontend if needed and serves it on `CHAT_APP_PORT`
-(default `3000`). The interface loads, but chat, map screening, and other
-backend API actions are unavailable. The equivalent command from this directory
-is `uv run start-app --ui-only`.
+This starts the frontend without starting the Python agent backend or requiring
+a model or Databricks connection at startup. It installs dependencies when
+they are missing or frontend package manifests have changed, builds the
+frontend, and serves it on `CHAT_APP_PORT` (default `3000`).
+
+Any existing `API_PROXY` setting is preserved. If it points to a running agent
+backend, model-backed chat requests can use that backend; otherwise the UI
+shell still loads, but actions that require a model/backend need the relevant
+service to be configured and reachable. UI-only startup enables a local
+authentication session for loopback requests without changing the model
+provider mode.
+
+The equivalent command from this directory is `uv run start-app --ui-only`.
 
 To run both the backend and chat UI locally, use `make app-run` from the
 repository root (equivalent to `uv run start-app` here). Backend model and MCP

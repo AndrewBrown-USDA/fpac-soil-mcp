@@ -70,7 +70,7 @@ app-check: app-lint app-test ## Run Python-only agent app validation
 app-run: ## Start the agent app backend and chat UI locally
 	cd $(APP_DIR) && $(UV) run start-app
 
-app-ui: ## Start only the agent app UI (no model or backend APIs)
+app-ui: ## Start the agent app UI without starting its local agent backend
 	cd $(APP_DIR) && $(UV) run start-app --ui-only
 
 test-live: ## Run live network integration tests (requires network)
