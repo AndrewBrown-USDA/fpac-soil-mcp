@@ -26,6 +26,7 @@
     "test:aoi-state": "playwright test --config playwright.aoi-state.config.ts",
     "test:local-auth": "node --import tsx --test server/src/middleware/auth.test.ts",
     "test:chat-geometry": "node --import tsx --test --test-force-exit server/src/routes/chat-geometry-release.test.ts",
+    "test:screening-proxy": "node --import tsx --test server/src/routes/screening-proxy.test.ts",
     "test:map-identify": "node --import tsx --test client/src/components/map/identify.test.ts",
     "start": "npm run start --workspace=@databricks/chatbot-server",
     "lint": "biome lint --write --unsafe",

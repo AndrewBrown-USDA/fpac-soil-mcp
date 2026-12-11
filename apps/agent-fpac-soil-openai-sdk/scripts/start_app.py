@@ -143,18 +143,22 @@ def check_port_available(port: int) -> bool:
 
 
 class ProcessManager:
-    def __init__(self, port=8000, no_ui=False, ui_only=False):
+    def __init__(self, port=8000, no_ui=False, ui_only=False, screening=False):
         self.backend_process = None
+        self.screening_process = None
         self.frontend_process = None
         self.backend_ready = False
+        self.screening_ready = False
         self.frontend_ready = False
         self.failed = threading.Event()
         self.backend_log = None
+        self.screening_log = None
         self.frontend_log = None
         self.log_files = contextlib.ExitStack()
         self.port = port
         self.no_ui = no_ui
         self.ui_only = ui_only
+        self.screening = screening
 
     @staticmethod
     def frontend_port():
@@ -165,18 +169,20 @@ class ProcessManager:
         backend_port = self.port
 
         errors = []
-        if not self.ui_only and not check_port_available(backend_port):
+        if (not self.ui_only or self.screening) and not check_port_available(backend_port):
+            service_name = "screening API" if self.screening else "backend"
             errors.append(
-                f"Port {backend_port} (backend) is already in use.\n"
+                f"Port {backend_port} ({service_name}) is already in use.\n"
                 f"  To free it: lsof -ti :{backend_port} | xargs kill -9"
             )
 
         if not self.no_ui:
             frontend_port = self.frontend_port()
 
-            if not self.ui_only and backend_port == frontend_port:
+            if (not self.ui_only or self.screening) and backend_port == frontend_port:
+                service_name = "screening API" if self.screening else "backend"
                 print(
-                    f"ERROR: Backend and frontend are both configured to use port {backend_port}."
+                    f"ERROR: The {service_name} and frontend are both configured to use port {backend_port}."
                 )
                 print("  Set CHAT_APP_PORT in .env to a different port (e.g., CHAT_APP_PORT=3000).")
                 sys.exit(1)
@@ -217,6 +223,8 @@ class ProcessManager:
                     is_ready = True
                     if name == "backend":
                         self.backend_ready = True
+                    elif name == "screening":
+                        self.screening_ready = True
                     else:
                         self.frontend_ready = True
                     print(f"✓ {name.capitalize()} is ready!")
@@ -226,9 +234,18 @@ class ProcessManager:
                         print("✓ Backend is ready! (running without UI)")
                         print(f"✓ API available at http://localhost:{self.port}")
                         print("=" * 50 + "\n")
-                    elif self.ui_only and self.frontend_ready:
+                    elif (
+                        self.ui_only
+                        and self.frontend_ready
+                        and (not self.screening or self.screening_ready)
+                    ):
                         print("\n" + "=" * 50)
-                        print("✓ Frontend is ready! (running without agent backend)")
+                        if self.screening:
+                            print(
+                                "✓ Frontend and screening API are ready! (no model or chat agent)"
+                            )
+                        else:
+                            print("✓ Frontend is ready! (running without agent backend)")
                         print(f"✓ Open the UI at http://localhost:{self.frontend_port()}")
                         print("=" * 50 + "\n")
                     elif self.backend_ready and self.frontend_ready:
@@ -284,7 +301,7 @@ class ProcessManager:
             print("Shutting down both processes...")
         print("=" * 42)
 
-        for proc in [self.backend_process, self.frontend_process]:
+        for proc in [self.backend_process, self.screening_process, self.frontend_process]:
             if proc:
                 terminate_process_tree(proc)
 
@@ -293,6 +310,9 @@ class ProcessManager:
     def run(self, backend_args=None):
         configure_console_output()
         load_dotenv(dotenv_path=Path(__file__).parent.parent / ".env", override=True)
+        if self.screening and not os.environ.get("FPAC_MCP_URL", "").strip():
+            print("ERROR: UI screening mode requires FPAC_MCP_URL for the local MCP server.")
+            return 2
         if not os.environ.get("DATABRICKS_APP_NAME"):
             self.check_ports()
 
@@ -312,6 +332,10 @@ class ProcessManager:
             self.backend_log = self.log_files.enter_context(
                 open("backend.log", "w", buffering=1, encoding="utf-8", errors="replace")
             )
+        if self.screening:
+            self.screening_log = self.log_files.enter_context(
+                open("screening.log", "w", buffering=1, encoding="utf-8", errors="replace")
+            )
         if not self.no_ui:
             self.frontend_log = self.log_files.enter_context(
                 open("frontend.log", "w", buffering=1, encoding="utf-8", errors="replace")
@@ -327,6 +351,23 @@ class ProcessManager:
                 self.backend_process = self.start_process(
                     backend_cmd, "backend", self.backend_log, BACKEND_READY
                 )
+            elif self.screening:
+                screening_env = {**os.environ, "FPAC_LOCAL_DEV": "1"}
+                self.screening_process = self.start_process(
+                    [
+                        "uv",
+                        "run",
+                        "python",
+                        "-m",
+                        "agent_server.screening_server",
+                        "--port",
+                        str(self.port),
+                    ],
+                    "screening",
+                    self.screening_log,
+                    BACKEND_READY,
+                    env=screening_env,
+                )
 
             if not self.no_ui:
                 if not prepare_frontend(frontend_dir):
@@ -337,6 +378,8 @@ class ProcessManager:
                 frontend_env = {**os.environ, "NODE_ENV": "production"}
                 if self.ui_only:
                     frontend_env["FPAC_LOCAL_UI_AUTH"] = "1"
+                if self.screening:
+                    frontend_env["FPAC_SCREENING_API_PROXY"] = f"http://127.0.0.1:{self.port}"
                 self.frontend_process = self.start_process(
                     [npm, "run", "start"],
                     "frontend",
@@ -347,7 +390,13 @@ class ProcessManager:
                 )
 
                 if self.ui_only:
-                    print(f"\nMonitoring frontend process (PID: {self.frontend_process.pid})\n")
+                    if self.screening:
+                        print(
+                            "\nMonitoring screening API and frontend "
+                            f"(PIDs: {self.screening_process.pid}, {self.frontend_process.pid})\n"
+                        )
+                    else:
+                        print(f"\nMonitoring frontend process (PID: {self.frontend_process.pid})\n")
                 else:
                     print(
                         f"\nMonitoring processes (Backend PID: {self.backend_process.pid}, Frontend PID: {self.frontend_process.pid})\n"
@@ -357,22 +406,20 @@ class ProcessManager:
 
             # Wait for failure
             while not self.failed.wait(timeout=0.1):
-                if self.backend_process and self.backend_process.poll() is not None:
-                    self.failed.set()
-                    break
-                if (
-                    not self.no_ui
-                    and self.frontend_process
-                    and self.frontend_process.poll() is not None
+                for process in (
+                    self.backend_process,
+                    self.screening_process,
+                    self.frontend_process,
                 ):
-                    self.failed.set()
-                    break
+                    if process and process.poll() is not None:
+                        self.failed.set()
+                        break
 
             # Determine which failed
-            if self.ui_only:
-                failed_name = "frontend"
-                failed_proc = self.frontend_process
-            elif self.no_ui or self.backend_process.poll() is not None:
+            if self.screening_process and self.screening_process.poll() is not None:
+                failed_name = "screening"
+                failed_proc = self.screening_process
+            elif self.backend_process and self.backend_process.poll() is not None:
                 failed_name = "backend"
                 failed_proc = self.backend_process
             else:
@@ -385,6 +432,8 @@ class ProcessManager:
             )
             if not self.ui_only:
                 self.print_logs("backend.log")
+            if self.screening:
+                self.print_logs("screening.log")
             if not self.no_ui:
                 self.print_logs("frontend.log")
             return exit_code
@@ -401,7 +450,8 @@ def main():
     parser = argparse.ArgumentParser(
         description="Start agent frontend and backend",
         usage="%(prog)s [OPTIONS]\n\nBackend options are passed through to start-server. "
-        "Use 'uv run start-server --help' for available options.",
+        "Use 'uv run start-server --help' for available options. "
+        "With --ui-only --screening, --port selects the screening API port.",
     )
     parser.add_argument(
         "--no-ui",
@@ -413,9 +463,16 @@ def main():
         action="store_true",
         help="Run the frontend without starting the agent backend",
     )
+    parser.add_argument(
+        "--screening",
+        action="store_true",
+        help="With --ui-only, also run the model-free AOI screening API",
+    )
     args, backend_args = parser.parse_known_args()
     if args.no_ui and args.ui_only:
         parser.error("--no-ui and --ui-only cannot be used together")
+    if args.screening and not args.ui_only:
+        parser.error("--screening requires --ui-only")
 
     # Extract port from backend_args if specified
     port = 8000
@@ -427,7 +484,14 @@ def main():
                 pass
             break
 
-    sys.exit(ProcessManager(port=port, no_ui=args.no_ui, ui_only=args.ui_only).run(backend_args))
+    sys.exit(
+        ProcessManager(
+            port=port,
+            no_ui=args.no_ui,
+            ui_only=args.ui_only,
+            screening=args.screening,
+        ).run(backend_args)
+    )
 
 
 if __name__ == "__main__":

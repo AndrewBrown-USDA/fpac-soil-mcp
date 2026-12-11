@@ -204,3 +204,57 @@ def test_ui_only_starts_frontend_without_starting_agent_backend(monkeypatch, tmp
     assert "Frontend started 📡" in (tmp_path / "frontend.log").read_text(encoding="utf-8")
     console.flush()
     assert "Frontend started ?" in console_buffer.getvalue().decode("cp1252")
+
+
+def test_ui_screening_starts_screen_service_and_frontend_only(monkeypatch, tmp_path):
+    manager = start_app.ProcessManager(ui_only=True, screening=True)
+    calls = []
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(start_app, "load_dotenv", lambda **_: None)
+    monkeypatch.setattr(manager, "check_ports", lambda: None)
+    monkeypatch.setattr(start_app, "prepare_frontend", lambda _: True)
+    monkeypatch.setattr(start_app.shutil, "which", lambda _: "npm")
+    monkeypatch.setattr(start_app, "terminate_process_tree", lambda _: None)
+    monkeypatch.setenv("FPAC_MCP_URL", "http://127.0.0.1:8001/mcp")
+    monkeypatch.delenv("FPAC_LOCAL_DEV", raising=False)
+
+    def start_process(cmd, name, log_file, patterns, **kwargs):
+        calls.append((cmd, name, kwargs))
+        process = SimpleNamespace(pid=len(calls), returncode=1, poll=lambda: 1)
+        if name == "frontend":
+            manager.failed.set()
+        return process
+
+    monkeypatch.setattr(manager, "start_process", start_process)
+
+    assert manager.run() == 1
+
+    assert [call[0] for call in calls] == [
+        [
+            "uv",
+            "run",
+            "python",
+            "-m",
+            "agent_server.screening_server",
+            "--port",
+            "8000",
+        ],
+        ["npm", "run", "start"],
+    ]
+    assert calls[0][2]["env"]["FPAC_LOCAL_DEV"] == "1"
+    assert calls[0][2]["env"]["FPAC_MCP_URL"] == "http://127.0.0.1:8001/mcp"
+    assert calls[1][2]["env"]["FPAC_SCREENING_API_PROXY"] == "http://127.0.0.1:8000"
+    assert "API_PROXY" not in calls[1][2]["env"]
+    assert not (tmp_path / "backend.log").exists()
+    assert (tmp_path / "screening.log").is_file()
+
+
+def test_ui_screening_requires_explicit_local_mcp_url(monkeypatch, tmp_path, capsys):
+    manager = start_app.ProcessManager(ui_only=True, screening=True)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(start_app, "load_dotenv", lambda **_: None)
+    monkeypatch.delenv("FPAC_MCP_URL", raising=False)
+
+    assert manager.run() == 2
+    assert "requires FPAC_MCP_URL" in capsys.readouterr().out
+    assert not (tmp_path / "screening.log").exists()
