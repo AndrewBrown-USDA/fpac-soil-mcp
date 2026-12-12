@@ -54,7 +54,7 @@ The frontend needs Node 22 (the Databricks Apps runtime is 22.16). From the
 repository root:
 
 ```bash
-make app-frontend-check   # npm ci, read-only biome lint, npm run build
+make app-frontend-check   # npm ci, read-only biome lint, build and screening-proxy test
 make app-check            # Python lint and tests only; no npm needed
 ```
 
@@ -155,6 +155,57 @@ tool traces; do not use this with personal data or Section 1619 producer data
 unless the environment is approved for that information. The out-of-band map
 screening/map routes remain deliberately untraced.
 
+### UI-only startup
+
+From the repository root, run:
+
+```bash
+make app-ui
+```
+
+This starts the frontend without starting the Python agent backend or requiring
+a model or Databricks connection at startup. It installs dependencies when
+they are missing or frontend package manifests have changed, builds the
+frontend, and serves it on `CHAT_APP_PORT` (default `3000`).
+
+Any existing `API_PROXY` setting is preserved. If it points to a running agent
+backend, model-backed chat requests can use that backend; otherwise the UI
+shell still loads, but actions that require a model/backend need the relevant
+service to be configured and reachable. UI-only startup enables a local
+authentication session for loopback requests without changing the model
+provider mode.
+
+The equivalent command from this directory is `uv run start-app --ui-only`.
+
+### UI-only screening with a local MCP server
+
+To use the map's **Run Screening** action without starting a chat agent or
+configuring a model, first run a local MCP server (for example,
+`make run-http MCP_PORT=8001` from the repository root). Then set
+`FPAC_MCP_URL=http://127.0.0.1:8001/mcp` in this app's `.env` and run:
+
+```bash
+make app-ui-screening
+```
+
+Or, from this directory:
+
+```bash
+uv run start-app --ui-only --screening
+```
+
+This starts the frontend and a small local API that serves only
+`POST /api/geo/screen`; it does not start the chat-agent server or call a model.
+The MCP server must already be running. The screening API uses port `8000` by
+default; pass `--port <port>` to the `start-app` command if that port is in use.
+Other model-backed chat actions remain unavailable unless an `API_PROXY` is
+configured separately. Screening still queries USDA and Census data through
+the MCP server, so network access is required for live results.
+
+To run both the backend and chat UI locally, use `make app-run` from the
+repository root (equivalent to `uv run start-app` here). Backend model and MCP
+configuration requirements still apply.
+
 ### Dev trial apps
 
 Branch trials use two dev apps deployed from git on the feature branch, so the
@@ -245,7 +296,8 @@ If the MCP server cannot be reached, the agent tells the user that the tools are
    uv run start-app
    ```
 
-   Query your agent via the UI (http://localhost:8000) or REST API:
+   Open the UI at `http://localhost:3000` by default (or the configured
+   `CHAT_APP_PORT`). The agent API listens on `http://localhost:8000` by default:
 
    **Advanced server options:**
 

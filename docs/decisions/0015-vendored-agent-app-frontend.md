@@ -95,7 +95,7 @@ to upstream for every file this repo has not changed.
   visibility transition and renderer with a mock map, not a browser panel.
 
 * `client/src/components/map/MapPanel.tsx`, `Legend.tsx`, `OverlayControl.tsx`,
-  `CDLLegend.tsx`, and `cdlLegend.ts`: accessible map-pane server legend and
+  `CDLMapLegend.tsx`, and `cdlLegend.ts`: accessible map-pane server legend and
   USDA NASS CDL context key, without changing server symbology.
 * `client/map-legend-fixture.html`, `client/src/components/map/map-legend-fixture.tsx`,
   `playwright.map-legend.config.ts`, `tests/map-legend/legend.spec.ts`, and

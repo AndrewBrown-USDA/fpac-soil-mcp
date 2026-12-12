@@ -42,7 +42,8 @@ export async function authMiddleware(
   next: NextFunction,
 ) {
   const session = localDevSession(
-    process.env.FPAC_LOCAL_DEV === '1',
+    process.env.FPAC_LOCAL_DEV === '1' ||
+    process.env.FPAC_LOCAL_UI_AUTH === '1',
     req.socket.remoteAddress,
   );
   if (session) {
