@@ -278,6 +278,22 @@ Tools accept validated coordinates, map-unit keys, or GeoJSON geometries. Full i
 | `analyze_corridor_fppa` | Summarize soil and agricultural context along a linear corridor, by county, with optional alternatives. |
 | `calculate_preliminary_lesa` | Calculate preliminary LESA screening context from supplied project information and available soil data. |
 
+### Farmers Market directory search
+
+Call `search_farmers_markets` with WGS84 longitude and latitude in degrees and a radius in miles greater than zero and no greater than 100:
+
+```json
+{
+  "longitude": -93.62,
+  "latitude": 42.03,
+  "radius_miles": 30
+}
+```
+
+The response includes the search parameters, validated `listings`, source/retrieval `provenance`, and limitations. `status` is `success` for a valid result (including an empty listing array), `unavailable` when the integration is disabled or its key is missing, or `error` when an upstream request or response fails. Unavailable and error results include an `error_message`; invalid coordinates or radius are rejected before a request is made.
+
+Enable the optional integration as described under [Configuration](#configuration). Directory listings do not establish current operation, service availability, active farming, or an official FPPA/LESA determination.
+
 ---
 
 ## Resources, Prompts & HTTP Routes

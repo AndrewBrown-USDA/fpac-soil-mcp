@@ -46,7 +46,7 @@ resources:
     description: Validated Site Assessment questions, answer forms, scoring rules, citations, and unavailable semantics.
 prompts:
   - name: fppa_screening_assistant
-    description: Guides AI assistants through compliant FPPA preliminary screening, tool selection across all 13 tools, and regulatory disclaimers.
+    description: Guides AI assistants through compliant FPPA preliminary screening, tool selection, and regulatory disclaimers.
     arguments:
       - name: project_name
         description: Optional name or description of the proposed project.

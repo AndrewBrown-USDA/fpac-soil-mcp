@@ -17,6 +17,7 @@ flowchart TB
         LE["lesa_tools.py<br/>Preliminary LESA"]
         URBAN["exemption_tools.py<br/>Urban screening"]
         LAND["cdl_tools.py<br/>Histogram and surrounding context"]
+        MARKET["farmers_market_tools.py<br/>Coordinate-radius directory search"]
         GUIDE["fppa_tools.py<br/>Scope and farmland classes"]
     end
 
@@ -33,6 +34,7 @@ flowchart TB
         TIGER["TigerwebClient<br/>Census urban areas and counties"]
         NASS["NassClient<br/>Optional NASS county statistics"]
         CDL["CDLClient<br/>NASS ImageServer land cover"]
+        FOOD["FarmersMarketClient<br/>Optional USDA Farmers Market directory"]
         HTTP["Shared HTTP handling<br/>Timeouts, errors and retries"]
     end
 
@@ -42,7 +44,7 @@ flowchart TB
     FACTORY --> MCP
     FACTORY --> OPS
     CLIENT <-->|"Requests and results"| MCP
-    MCP --> SOIL & AREA & LE & URBAN & LAND & GUIDE
+    MCP --> SOIL & AREA & LE & URBAN & LAND & MARKET & GUIDE
     MCP --> REFERENCES
     SDA -->|"Soil records and geometry"| SOIL
     SOIL --> GEO
@@ -56,11 +58,12 @@ flowchart TB
     TIGER -->|"Urban boundaries"| URBAN
     LAND --> GEO
     CDL -->|"Land-cover distributions"| LAND
+    FOOD -->|"Nearby directory listings"| MARKET
     GUIDE --> POLICY
     LESA --> POLICY
     REFERENCES --> POLICY
-    SDA & TIGER & NASS & CDL --> HTTP
-    SOIL & AREA & LE & URBAN & LAND & GUIDE --> RESPONSE
+    SDA & TIGER & NASS & CDL & FOOD --> HTTP
+    SOIL & AREA & LE & URBAN & LAND & MARKET & GUIDE --> RESPONSE
     POLICY --> RESPONSE
     RESPONSE --> MCP
 ```
@@ -118,7 +121,7 @@ Dashed edges identify a future integration path, not an existing GIS connector. 
 ## Responsibilities and Boundaries
 
 - **MCP assembly (`src/fpac_soil_mcp/mcp/`)** creates the FastMCP server and registers tool groups, resources, prompts, and custom HTTP routes. The same server supports `stdio`, SSE, and Streamable HTTP transports; route handlers are available on network transports.
-- **Tool adapters (`mcp/tools/`)** expose the public MCP functions and organize them by soil lookup, spatial analysis, CDL, FPPA guidance, exemptions, and LESA. They connect the MCP contract to domain operations rather than acting as independent data stores.
+- **Tool adapters (`mcp/tools/`)** expose the public MCP functions and organize them by soil lookup, spatial analysis, CDL, Farmers Market directory search, FPPA guidance, exemptions, and LESA. They connect the MCP contract to domain operations and upstream clients rather than acting as independent data stores.
 - **Domain workflows (`domain/`)** combine soil, geography, and agricultural context for polygon, corridor, and preliminary LESA workflows. Polygon analysis clips intersecting soil geometry and aggregates acreage and ratings; corridor analysis works with footprints, county partitions, and alternatives.
 - **Spatial operations (`spatial/`)** validate and normalize geometry, produce safe WKT for service queries, calculate area and length, and prepare map-layer responses. These operations are shared by multiple workflows.
 - **Clients (`clients/`)** isolate external request and response behavior. The shared HTTP helper normalizes request/status errors and retries configured transient failures. The SDA client uses fixed query templates and parses SDA's `JSON+COLUMNNAME` response format; clients do not accept arbitrary user SQL.
@@ -133,9 +136,10 @@ Dashed edges identify a future integration path, not an existing GIS connector. 
 | `SDAClient` | USDA NRCS Soil Data Access (SDA) | SSURGO map units, farmland classes, soil interpretations, and spatial soil intersections/clipping. |
 | `CDLClient` | USDA NASS Cropland Data Layer (CDL) ImageServer | Validated raster vintage and mapped class evidence for an area and configured surrounding zones. |
 | `NassClient` | USDA NASS QuickStats | County agricultural statistics used as context in corridor and related assessments; the integration requires its configured capability and API key. |
+| `FarmersMarketClient` | USDA Local Food Portal Farmers Market Directory | Coordinate-radius directory listings for contextual farm-support information; disabled by default and requires an API key. Listings do not establish current operation or service availability. |
 | `TigerwebClient` | U.S. Census Bureau TIGERweb | 2020 Urban Area screening and county-boundary queries/partitioning. |
 
-These sources describe different things. SSURGO farmland classes are soil-based classifications, soil interpretations are selected productivity or other ratings, CDL is mapped land cover, QuickStats is county-level agricultural context, and TIGERweb supplies boundary geometry. None independently establishes current farming, parcel ownership, or an official FPPA determination.
+These sources describe different things. SSURGO farmland classes are soil-based classifications, soil interpretations are selected productivity or other ratings, CDL is mapped land cover, QuickStats is county-level agricultural context, the Farmers Market directory supplies listing context, and TIGERweb supplies boundary geometry. None independently establishes current farming, parcel ownership, or an official FPPA determination.
 
 ## Deployment and Evaluation Boundaries
 
