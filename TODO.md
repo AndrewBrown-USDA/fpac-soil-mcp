@@ -91,3 +91,49 @@ Add an optional MCP connection to the USDA Local Food Portal Farmers Market API,
 ## Discovered Tasks
 - [x] Require each Farmers Market listing to have a non-empty `listing_name` so HTTP 200 error-shaped records cannot produce a successful search response; cover the live `data` envelope and blank names with regression tests.
 - [x] Run focused tests and diff checks, then commit and push the fix to PR #135.
+
+---
+
+# TODO: Farmers Market Review Resolution
+
+## Goal
+Prevent Farmers Market API credentials from appearing in HTTPX request logs and remove the duplicated no-retry test setup without changing search behavior.
+
+## Tasks
+
+### 1. Approve and record the plan
+- [x] Obtain explicit approval of this plan before implementation or state-changing validation.
+- [x] Commit this tracked planning update separately with a `docs(planning):` message.
+
+### 2. Protect credential-bearing request logs
+- [ ] Add failing mocked regressions capturing HTTPX INFO logs for successful and error responses with a synthetic API key.
+- [ ] Cover URL-encoded synthetic credentials and retried HTTP errors; assert logs and serialized tool responses do not disclose the credential.
+- [ ] Apply the smallest log-redaction change at the shared HTTP/client boundary needed to protect Farmers Market requests, including supplied HTTPX clients, without temporarily changing global logger levels.
+- [ ] Preserve request parameters, retry behavior, structured outcomes, provenance, useful diagnostic logging, and unrelated HTTP request behavior.
+- [ ] Verify the new regressions and existing Farmers Market, shared HTTP, configuration, and server/contract tests; run Ruff lint and format checks on changed Python files and `git diff --check`.
+- [ ] Review the exact staged changes and make one focused local implementation commit for the credential fix and its tests.
+- [ ] Record verified results and completion in a separate `docs(planning):` commit.
+
+### 3. Deduplicate file-local retry test setup
+- [ ] Replace the repeated no-retry monkeypatch wrappers in `tests/test_farmers_market_client.py` with one file-local pytest fixture that delegates to the real retry helper with retries disabled.
+- [ ] Use the fixture only in tests that require retries disabled; retain real retry coverage for the credential regression.
+- [ ] Run the Farmers Market test file, Ruff lint/format checks for that file, and `git diff --check`; review staged changes and make a focused local test-refactoring commit.
+- [ ] Record completion separately with a `docs(planning):` commit.
+
+### 4. Validate and archive
+- [ ] Run repository lint, format checks, and the complete mocked/offline suite using the existing Makefile targets or their PowerShell-compatible equivalents.
+- [ ] Review the final change against the pre-fix HEAD, confirm only approved work changed, and record actual results or blockers without claiming unrun checks passed.
+- [ ] Mark all tasks complete and commit final planning progress separately.
+- [ ] Archive the entire completed root TODO, preserving its existing history, to the next available `planning/TODO_20261214-N.md` and commit the move separately with `docs(planning):`.
+- [ ] Report local commit identifiers, validation results, archive path, and remaining worktree changes.
+
+## Notes
+- Planning artifacts are tracked, as selected by the user; planning-only changes stay separate from implementation commits.
+- Use the existing `D:\workspace\fpac-soil-mcp` worktree on `feature/usda-farmers-market-api`; leave all other worktrees alone.
+- The starting working tree is clean. Pre-fix HEAD is `4d319d2188d1f92b41cdc0b97f67d8295caee79e`.
+- Local `main` and the existing `origin/main` reference both resolve to `3da3509be8345539143a55b0dbf7deb4917f7cf3` and are already ancestors of this branch; no merge or dependency update is planned.
+- The principal issue is the unresolved Copilot review on PR #135: HTTPX INFO logging can include the query-string API key even when application warning/error messages are sanitized.
+- Use synthetic credentials and mocked transports only. Do not read, print, transmit, or rotate real credentials; do not make a credential-bearing live request.
+- Keep public MCP contracts, enablement settings, directory limitations, and supported search behavior unchanged. Do not expand this into a general logging redesign.
+- Approval authorizes focused local commits only, not fetch, pull, push, PR comments, review-thread resolution, or any other remote action.
+- If validation reveals additional required work or an implementation constraint expands this scope, stop, add a Discovered Tasks entry, and request approval.
