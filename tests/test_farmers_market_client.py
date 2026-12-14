@@ -1,6 +1,7 @@
 """Tests for the USDA Local Food Portal Farmers Market API client."""
 
 import logging
+from functools import partial
 
 import httpx
 import pytest
@@ -9,6 +10,15 @@ from fpac_soil_mcp.clients import farmers_market
 from fpac_soil_mcp.clients.farmers_market import FarmersMarketClient
 from fpac_soil_mcp.core.config import settings
 from fpac_soil_mcp.models.integration import IntegrationStatus
+
+
+@pytest.fixture
+def no_retry(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        farmers_market,
+        "execute_http_request_with_retry",
+        partial(farmers_market.execute_http_request_with_retry, max_retries=0),
+    )
 
 
 @pytest.mark.parametrize("status_code", [200, 400, 500])
@@ -194,15 +204,10 @@ def test_farmers_market_client_rejects_invalid_search_parameters(
 def test_farmers_market_client_sanitizes_upstream_error_details(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
+    no_retry: None,
 ) -> None:
     monkeypatch.setattr(settings, "usda_local_food_enabled", True)
     secret = "TEST_SECRET_DO_NOT_LOG"
-    original_request = farmers_market.execute_http_request_with_retry
-
-    def no_retry(method: str, url: str, **kwargs: object) -> httpx.Response:
-        return original_request(method, url, max_retries=0, **kwargs)
-
-    monkeypatch.setattr(farmers_market, "execute_http_request_with_retry", no_retry)
     client = FarmersMarketClient(
         api_key=secret,
         http_client=httpx.Client(
@@ -222,15 +227,10 @@ def test_farmers_market_client_sanitizes_upstream_error_details(
 def test_farmers_market_client_sanitizes_request_exception(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
+    no_retry: None,
 ) -> None:
     monkeypatch.setattr(settings, "usda_local_food_enabled", True)
     secret = "TEST_SECRET_DO_NOT_LOG"
-    original_request = farmers_market.execute_http_request_with_retry
-
-    def no_retry(method: str, url: str, **kwargs: object) -> httpx.Response:
-        return original_request(method, url, max_retries=0, **kwargs)
-
-    monkeypatch.setattr(farmers_market, "execute_http_request_with_retry", no_retry)
 
     def fail_request(request: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("connection failed", request=request)
