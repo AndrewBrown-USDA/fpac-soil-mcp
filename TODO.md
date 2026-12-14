@@ -106,13 +106,13 @@ Prevent Farmers Market API credentials from appearing in HTTPX request logs and 
 - [x] Commit this tracked planning update separately with a `docs(planning):` message.
 
 ### 2. Protect credential-bearing request logs
-- [ ] Add failing mocked regressions capturing HTTPX INFO logs for successful and error responses with a synthetic API key.
-- [ ] Cover URL-encoded synthetic credentials and retried HTTP errors; assert logs and serialized tool responses do not disclose the credential.
-- [ ] Apply the smallest log-redaction change at the shared HTTP/client boundary needed to protect Farmers Market requests, including supplied HTTPX clients, without temporarily changing global logger levels.
-- [ ] Preserve request parameters, retry behavior, structured outcomes, provenance, useful diagnostic logging, and unrelated HTTP request behavior.
-- [ ] Verify the new regressions and existing Farmers Market, shared HTTP, configuration, and server/contract tests; run Ruff lint and format checks on changed Python files and `git diff --check`.
-- [ ] Review the exact staged changes and make one focused local implementation commit for the credential fix and its tests.
-- [ ] Record verified results and completion in a separate `docs(planning):` commit.
+- [x] Add failing mocked regressions capturing HTTPX INFO logs for successful and error responses with a synthetic API key.
+- [x] Cover URL-encoded synthetic credentials and retried HTTP errors; assert logs and serialized tool responses do not disclose the credential.
+- [x] Apply the smallest log-redaction change at the shared HTTP/client boundary needed to protect Farmers Market requests, including supplied HTTPX clients, without temporarily changing global logger levels.
+- [x] Preserve request parameters, retry behavior, structured outcomes, provenance, useful diagnostic logging, and unrelated HTTP request behavior.
+- [x] Verify the new regressions and existing Farmers Market, shared HTTP, configuration, and server/contract tests; run Ruff lint and format checks on changed Python files and `git diff --check`.
+- [x] Review the exact staged changes and make one focused local implementation commit for the credential fix and its tests.
+- [x] Record verified results and completion in a separate `docs(planning):` commit.
 
 ### 3. Deduplicate file-local retry test setup
 - [ ] Replace the repeated no-retry monkeypatch wrappers in `tests/test_farmers_market_client.py` with one file-local pytest fixture that delegates to the real retry helper with retries disabled.
@@ -137,3 +137,4 @@ Prevent Farmers Market API credentials from appearing in HTTPX request logs and 
 - Keep public MCP contracts, enablement settings, directory limitations, and supported search behavior unchanged. Do not expand this into a general logging redesign.
 - Approval authorizes focused local commits only, not fetch, pull, push, PR comments, review-thread resolution, or any other remote action.
 - If validation reveals additional required work or an implementation constraint expands this scope, stop, add a Discovered Tasks entry, and request approval.
+- Credential fix: `7b59a58`; six synthetic-key regressions failed before the fix. Afterward the focused suite passed (90 passed, 3 deselected), and changed-file Ruff lint/format checks and `git diff --check` passed. Ruff runs successfully through `.venv\Scripts\python.exe -m ruff`; a nested-context lint finding was fixed.
