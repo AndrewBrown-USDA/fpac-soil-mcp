@@ -1,5 +1,7 @@
 """Tests for the USDA Local Food Portal Farmers Market API client."""
 
+import logging
+
 import httpx
 import pytest
 
@@ -7,6 +9,57 @@ from fpac_soil_mcp.clients import farmers_market
 from fpac_soil_mcp.clients.farmers_market import FarmersMarketClient
 from fpac_soil_mcp.core.config import settings
 from fpac_soil_mcp.models.integration import IntegrationStatus
+
+
+@pytest.mark.parametrize("status_code", [200, 400, 500])
+@pytest.mark.parametrize("secret", ["SYNTHETIC_SECRET_DO_NOT_LOG", "SYNTHETIC+/=& SECRET"])
+def test_farmers_market_client_redacts_httpx_info_logs(
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    status_code: int,
+    secret: str,
+) -> None:
+    monkeypatch.setattr(settings, "usda_local_food_enabled", True)
+    monkeypatch.setattr("fpac_soil_mcp.clients.http.sleep", lambda seconds: None)
+    requested: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requested.append(request)
+        return httpx.Response(status_code, json={"data": [{"listing_name": "Market"}]})
+
+    client = FarmersMarketClient(
+        api_key=secret,
+        base_url="https://example.test/api/farmersmarket/",
+        http_client=httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+    with caplog.at_level(logging.INFO):
+        result = client.search_nearby(-93.62, 42.03, 30)
+
+    expected_status = IntegrationStatus.SUCCESS if status_code == 200 else IntegrationStatus.ERROR
+    assert result.status is expected_status
+    assert len(requested) == (4 if status_code == 500 else 1)
+    assert all(request.url.params["apikey"] == secret for request in requested)
+    request_logs = [record.getMessage() for record in caplog.records if record.name == "httpx"]
+    assert len(request_logs) == len(requested)
+    assert all("https://example.test/api/farmersmarket/" in message for message in request_logs)
+    assert all(f"{status_code}" in message for message in request_logs)
+    encoded_secret = str(httpx.QueryParams({"apikey": secret})).split("=", 1)[1]
+    for output in (caplog.text, result.model_dump_json()):
+        assert secret not in output
+        assert encoded_secret not in output
+
+
+def test_httpx_logs_preserve_noncredential_request_urls(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    url = "https://example.test/public?radius=30"
+    with (
+        httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(200))) as client,
+        caplog.at_level(logging.INFO, logger="httpx"),
+    ):
+        client.get(url)
+
+    assert url in caplog.text
 
 
 def test_farmers_market_client_parses_directory_listings(monkeypatch: pytest.MonkeyPatch) -> None:
