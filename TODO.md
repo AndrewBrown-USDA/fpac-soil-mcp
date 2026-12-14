@@ -142,10 +142,11 @@ Prevent Farmers Market API credentials from appearing in HTTPX request logs and 
 
 ## Discovered Tasks
 - [x] Resolve two repository-wide Ruff `ISC004` findings in the Farmers Market response limitation strings by adding parentheses without changing the text; verify lint and formatting and commit separately.
-- [ ] With user approval, update `eval/databricks/test_databricks_agent.py` to account for the new Farmers Market tool: the tool inventory now contains 15 entries, but the existing contract still expects 14. Assert the new tool is included, preserve the two resource/prompt helper entries, run the focused Databricks agent tests, and commit separately.
+- [x] With user approval, update `eval/databricks/test_databricks_agent.py` to account for the new Farmers Market tool: the tool inventory now contains 15 entries, but the existing contract still expects 14. Assert the new tool is included, preserve the two resource/prompt helper entries, run the focused Databricks agent tests, and commit separately.
 - [ ] Rerun the repository-wide validation after the approved follow-ups, record results, and finish the planned archive.
 
 ### Validation blockers
 - First full offline run: 1,181 passed, 1 failed, 45 deselected. The sole failure is the stale 14-tool assertion in `test_agent_calls_tool_then_answers_with_c4_trace`.
 - Repository Ruff: two `ISC004` findings in `src/fpac_soil_mcp/models/integration.py:252-255`; format check passes for all 834 files. Changed-file lint and formatting already pass.
 - User approved both follow-ups. Ruff string fix committed as `3e5d2f9`; the affected file passes lint/format checks and all 24 Farmers Market tests pass.
+- Databricks contract fix: `dc1666f`; all 15 focused Databricks agent tests and the affected file's Ruff lint/format checks pass.
