@@ -45,6 +45,20 @@ class Settings(BaseSettings):
         description="Default baseline Census of Agriculture year",
     )
 
+    # USDA Local Food Portal Farmers Market API Configuration
+    usda_local_food_api_key: str | None = Field(
+        default=None,
+        description="Optional API key for the USDA Local Food Portal API",
+    )
+    usda_local_food_base_url: str = Field(
+        default="https://www.usdalocalfoodportal.com/api/farmersmarket/",
+        description="USDA Local Food Portal Farmers Market API endpoint",
+    )
+    usda_local_food_enabled: bool = Field(
+        default=False,
+        description="Whether USDA Local Food Portal integration is actively enabled",
+    )
+
     # USDA NASS Cropland Data Layer ImageServer Configuration
     nass_cdl_image_server_url: str = Field(
         default="https://pdi.scinet.usda.gov/image/rest/services/CDL_WM/ImageServer",
@@ -114,7 +128,11 @@ class Settings(BaseSettings):
     )
 
     @field_validator(
-        "sda_tabular_url", "nass_base_url", "nass_cdl_image_server_url", "tigerweb_rest_url"
+        "sda_tabular_url",
+        "nass_base_url",
+        "nass_cdl_image_server_url",
+        "usda_local_food_base_url",
+        "tigerweb_rest_url",
     )
     @classmethod
     def _validate_urls(cls, v: str, info) -> str:
@@ -163,6 +181,12 @@ class Settings(BaseSettings):
     def _validate_capabilities(self) -> "Settings":
         if self.nass_enabled and not (self.nass_api_key and self.nass_api_key.strip()):
             raise ValueError("nass_api_key is required when nass_enabled is set to True.")
+        if self.usda_local_food_enabled and not (
+            self.usda_local_food_api_key and self.usda_local_food_api_key.strip()
+        ):
+            raise ValueError(
+                "usda_local_food_api_key is required when usda_local_food_enabled is set to True."
+            )
         return self
 
     def validate_nass_capability(self) -> None:

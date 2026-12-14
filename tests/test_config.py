@@ -13,6 +13,9 @@ def test_default_settings():
     assert s.max_retries == 3
     assert s.nass_enabled is False
     assert s.nass_api_key is None
+    assert s.usda_local_food_enabled is False
+    assert s.usda_local_food_api_key is None
+    assert s.usda_local_food_base_url.endswith("/api/farmersmarket/")
     assert s.tigerweb_urban_layer_id == 0
     assert s.tigerweb_rest_url.endswith("/0")
     assert len(s.sda_interpretation_rules_allowed) > 0
@@ -42,6 +45,27 @@ def test_invalid_urls():
 
     with pytest.raises(ValidationError, match="must be a valid HTTP/HTTPS URL"):
         Settings(tigerweb_rest_url="not_a_url")
+
+    with pytest.raises(ValidationError, match="must be a valid HTTP/HTTPS URL"):
+        Settings(usda_local_food_base_url="ftp://invalid.url")
+
+
+def test_usda_local_food_capability_validation():
+    s = Settings(_env_file=None, usda_local_food_enabled=False)
+    assert s.usda_local_food_api_key is None
+
+    enabled = Settings(
+        _env_file=None,
+        usda_local_food_enabled=True,
+        usda_local_food_api_key="TEST_API_KEY_123",
+    )
+    assert enabled.usda_local_food_enabled is True
+
+    with pytest.raises(
+        ValidationError,
+        match="usda_local_food_api_key is required when usda_local_food_enabled is set to True",
+    ):
+        Settings(_env_file=None, usda_local_food_enabled=True, usda_local_food_api_key=None)
 
 
 def test_invalid_numeric_settings():

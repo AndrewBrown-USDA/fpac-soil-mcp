@@ -27,6 +27,7 @@ class TestServerInitialization:
         "analyze_farmland_by_polygon",
         "analyze_cdl_histogram",
         "analyze_cdl_context",
+        "search_farmers_markets",
         "calculate_preliminary_lesa",
         "get_soil_polygons_by_geometry",
         "check_urban_area_exemption",
@@ -59,7 +60,7 @@ class TestServerInitialization:
         tools = await server.list_tools()
         tool_names = [t.name for t in tools]
         assert set(tool_names) == self.EXPECTED_TOOLS
-        assert len(tool_names) == 12
+        assert len(tool_names) == 13
 
     @pytest.mark.asyncio
     async def test_spatial_tools_do_not_publish_include_nccpi(self) -> None:
@@ -140,8 +141,8 @@ class TestServerInitialization:
         )
         published_tools = {tool["name"]: tool["description"] for tool in metadata["tools"]}
 
-        assert len(manifest_tools) == 12
-        assert len(published_tools) == 12
+        assert len(manifest_tools) == 13
+        assert len(published_tools) == 13
         assert set(published_tools) == set(manifest_tools)
         assert published_tools == manifest_tools
 

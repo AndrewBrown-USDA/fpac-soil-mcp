@@ -156,9 +156,10 @@ def test_mcp_tool_registration_surface():
         "analyze_corridor_fppa",
         "analyze_cdl_histogram",
         "analyze_cdl_context",
+        "search_farmers_markets",
     ]
 
     for expected in expected_tools:
         assert expected in tool_names
-    assert len(tool_names) == 12
+    assert len(tool_names) == 13
     assert set(tool_names) == set(expected_tools)

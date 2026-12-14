@@ -69,6 +69,9 @@ def reset_settings_for_tests(monkeypatch):
     """Ensure tests run in a pristine default environment without local .env bleeding into test assertions."""
     monkeypatch.delenv("NASS_API_KEY", raising=False)
     monkeypatch.delenv("NASS_ENABLED", raising=False)
+    monkeypatch.delenv("USDA_LOCAL_FOOD_API_KEY", raising=False)
+    monkeypatch.delenv("USDA_LOCAL_FOOD_BASE_URL", raising=False)
+    monkeypatch.delenv("USDA_LOCAL_FOOD_ENABLED", raising=False)
 
 
 @pytest.fixture
