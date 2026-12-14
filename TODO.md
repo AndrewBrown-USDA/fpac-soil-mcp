@@ -115,10 +115,10 @@ Prevent Farmers Market API credentials from appearing in HTTPX request logs and 
 - [x] Record verified results and completion in a separate `docs(planning):` commit.
 
 ### 3. Deduplicate file-local retry test setup
-- [ ] Replace the repeated no-retry monkeypatch wrappers in `tests/test_farmers_market_client.py` with one file-local pytest fixture that delegates to the real retry helper with retries disabled.
-- [ ] Use the fixture only in tests that require retries disabled; retain real retry coverage for the credential regression.
-- [ ] Run the Farmers Market test file, Ruff lint/format checks for that file, and `git diff --check`; review staged changes and make a focused local test-refactoring commit.
-- [ ] Record completion separately with a `docs(planning):` commit.
+- [x] Replace the repeated no-retry monkeypatch wrappers in `tests/test_farmers_market_client.py` with one file-local pytest fixture that delegates to the real retry helper with retries disabled.
+- [x] Use the fixture only in tests that require retries disabled; retain real retry coverage for the credential regression.
+- [x] Run the Farmers Market test file, Ruff lint/format checks for that file, and `git diff --check`; review staged changes and make a focused local test-refactoring commit.
+- [x] Record completion separately with a `docs(planning):` commit.
 
 ### 4. Validate and archive
 - [ ] Run repository lint, format checks, and the complete mocked/offline suite using the existing Makefile targets or their PowerShell-compatible equivalents.
@@ -138,3 +138,4 @@ Prevent Farmers Market API credentials from appearing in HTTPX request logs and 
 - Approval authorizes focused local commits only, not fetch, pull, push, PR comments, review-thread resolution, or any other remote action.
 - If validation reveals additional required work or an implementation constraint expands this scope, stop, add a Discovered Tasks entry, and request approval.
 - Credential fix: `7b59a58`; six synthetic-key regressions failed before the fix. Afterward the focused suite passed (90 passed, 3 deselected), and changed-file Ruff lint/format checks and `git diff --check` passed. Ruff runs successfully through `.venv\Scripts\python.exe -m ruff`; a nested-context lint finding was fixed.
+- Retry fixture: `81ee7a1`; uses `functools.partial` in one file-local fixture instead of duplicate wrappers. All 24 Farmers Market tests, Ruff lint/format checks, and `git diff --check` passed.
