@@ -121,11 +121,11 @@ Prevent Farmers Market API credentials from appearing in HTTPX request logs and 
 - [x] Record completion separately with a `docs(planning):` commit.
 
 ### 4. Validate and archive
-- [ ] Run repository lint, format checks, and the complete mocked/offline suite using the existing Makefile targets or their PowerShell-compatible equivalents.
-- [ ] Review the final change against the pre-fix HEAD, confirm only approved work changed, and record actual results or blockers without claiming unrun checks passed.
-- [ ] Mark all tasks complete and commit final planning progress separately.
-- [ ] Archive the entire completed root TODO, preserving its existing history, to the next available `planning/TODO_20261214-N.md` and commit the move separately with `docs(planning):`.
-- [ ] Report local commit identifiers, validation results, archive path, and remaining worktree changes.
+- [x] Run repository lint, format checks, and the complete mocked/offline suite using the existing Makefile targets or their PowerShell-compatible equivalents.
+- [x] Review the final change against the pre-fix HEAD, confirm only approved work changed, and record actual results or blockers without claiming unrun checks passed.
+- [x] Mark all tasks complete and commit final planning progress separately.
+- [x] Archive the entire completed root TODO, preserving its existing history, to the next available `planning/TODO_20261214-N.md` and commit the move separately with `docs(planning):`.
+- [x] Report local commit identifiers, validation results, archive path, and remaining worktree changes.
 
 ## Notes
 - Planning artifacts are tracked, as selected by the user; planning-only changes stay separate from implementation commits.
@@ -143,10 +143,13 @@ Prevent Farmers Market API credentials from appearing in HTTPX request logs and 
 ## Discovered Tasks
 - [x] Resolve two repository-wide Ruff `ISC004` findings in the Farmers Market response limitation strings by adding parentheses without changing the text; verify lint and formatting and commit separately.
 - [x] With user approval, update `eval/databricks/test_databricks_agent.py` to account for the new Farmers Market tool: the tool inventory now contains 15 entries, but the existing contract still expects 14. Assert the new tool is included, preserve the two resource/prompt helper entries, run the focused Databricks agent tests, and commit separately.
-- [ ] Rerun the repository-wide validation after the approved follow-ups, record results, and finish the planned archive.
+- [x] Rerun the repository-wide validation after the approved follow-ups, record results, and finish the planned archive.
 
-### Validation blockers
+### Validation history
 - First full offline run: 1,181 passed, 1 failed, 45 deselected. The sole failure is the stale 14-tool assertion in `test_agent_calls_tool_then_answers_with_c4_trace`.
 - Repository Ruff: two `ISC004` findings in `src/fpac_soil_mcp/models/integration.py:252-255`; format check passes for all 834 files. Changed-file lint and formatting already pass.
 - User approved both follow-ups. Ruff string fix committed as `3e5d2f9`; the affected file passes lint/format checks and all 24 Farmers Market tests pass.
 - Databricks contract fix: `dc1666f`; all 15 focused Databricks agent tests and the affected file's Ruff lint/format checks pass.
+- Final validation: `.venv\Scripts\python.exe -m ruff check .` passes; `.venv\Scripts\python.exe -m ruff format --check .` passes for 834 files; `.venv\Scripts\python.exe -m pytest -m "not live_network and not agent_eval" -q --disable-warnings` passes (1,182 passed, 45 deselected, 278 existing deprecation warnings). `git diff --check` passes.
+- Final implementation review confirms only the credential log filter, focused test changes, response-string parentheses, and the approved Databricks contract update changed since pre-fix HEAD.
+- Archive: `planning/TODO_20261214-1.md`. No real credentials were accessed or transmitted, no dependency updates were needed, and no remote action was performed.
