@@ -177,8 +177,13 @@ def test_agent_calls_tool_then_answers_with_c4_trace() -> None:
     assert first["messages"][0] == {"role": "system", "content": load_system_prompt("v3")}
     assert first["messages"][1] == {"role": "user", "content": "Explain FPPA scope."}
     names = {spec["function"]["name"] for spec in first["tools"]}
-    assert {READ_RESOURCE, GET_PROMPT, "get_farmland_classification_by_point"} <= names
-    assert len(names) == 14
+    assert {
+        READ_RESOURCE,
+        GET_PROMPT,
+        "get_farmland_classification_by_point",
+        "search_farmers_markets",
+    } <= names
+    assert len(names) == 15
 
     tool_message = llm.calls[1]["messages"][-1]
     assert tool_message["role"] == "tool"
