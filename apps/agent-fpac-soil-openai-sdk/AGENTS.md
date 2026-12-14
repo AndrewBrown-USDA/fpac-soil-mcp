@@ -17,13 +17,23 @@ make app-test
 make app-frontend-check
 ```
 
-Run locally from this directory (needs Databricks auth and a `.env` copied from `.env.example`):
+Run locally from this directory (the agent backend/model needs Databricks auth
+and a `.env` copied from `.env.example`; ordinary UI-only startup does not,
+while screening-only mode requires `FPAC_MCP_URL` for a local MCP server):
 
 ```bash
 uv run start-app          # agent server + chat UI (npm ci, build, start in frontend/)
 uv run start-app --no-ui  # agent server only; also the fallback when frontend/package.json is missing
+uv run start-app --ui-only # frontend only; does not start the agent backend
+uv run start-app --ui-only --screening # frontend + model-free local MCP AOI screening
 uv run start-server       # agent server only
 ```
+
+From the repository root, use `make app-run` for the backend and UI, or
+`make app-ui` for the UI without starting the local agent backend. Use
+`make app-ui-screening` to additionally start the screening-only API; configure
+`FPAC_MCP_URL` to an already-running local MCP server. The frontend uses an
+existing `API_PROXY` configuration if one is set.
 
 ## Find Things
 
@@ -31,7 +41,8 @@ uv run start-server       # agent server only
 - `agent_server/config.py` - env-var getters and defaults (`AGENT_MODEL`, `FPAC_MCP_APP`, `FPAC_MCP_URL`, `FPAC_MCP_TIMEOUT_SECONDS`); `FPAC_MCP_APP` is resolved to a URL once per process; stdlib only.
 - `agent_server/prompts/system_prompt.txt` - chat system prompt.
 - `agent_server/history.py` - multi-turn history normalization for the chat UI.
-- `agent_server/geo.py` - `POST /api/geo/screen` (map panel screening, [ADR 0016](../../docs/decisions/0016-out-of-band-aoi-screening-handoff.md)): request limits, the one MCP call (`analyze_farmland_by_polygon` with `include_map=True`), the browser-only `display` part (including the map block that `map_block` rebuilds from the body layer descriptors and the result `_meta` `gov.usda.fpac-soil/map`, ADR 0017 amendment) and the allowlisted `chat_summary`; also `POST /api/geo/map` for tool-card "Show on map" (two allowlisted tools, `include_map` forced, AOI reference substitution); routes registered in `start_server.py`; tests in `tests/test_geo_screen.py` and `tests/test_geo_map.py`.
+- `agent_server/geo.py` - `POST /api/geo/screen` (map panel screening, [ADR 0016](../../docs/decisions/0016-out-of-band-aoi-screening-handoff.md)): request limits, the one MCP call (`analyze_farmland_by_polygon` with `include_map=True`), the browser-only `display` part (including the map block that `map_block` rebuilds from the body layer descriptors and the result `_meta` `gov.usda.fpac-soil/map`, ADR 0017 amendment) and the allowlisted `chat_summary`; also `POST /api/geo/map` for tool-card "Show on map" (two allowlisted tools, `include_map` forced, AOI reference substitution); route handlers are in `geo_routes.py`, registered in `start_server.py` and the model-free `screening_server.py`; tests in `tests/test_geo_screen.py` and `tests/test_geo_map.py`.
+- `agent_server/geo_routes.py` and `agent_server/screening_server.py` - shared geographic route registration and the local screening-only FastAPI app; it exposes only `/api/geo/screen` and requires local MCP configuration.
 - `agent_server/start_server.py`, `agent_server/utils.py`, `scripts/` - template runtime (server startup, stream processing, diagnostics, `start-app` launcher).
 - `tests/` - offline tests; `conftest.py` sets dummy Databricks credentials.
 - `app.yaml` - command and env vars used by the deployed app.

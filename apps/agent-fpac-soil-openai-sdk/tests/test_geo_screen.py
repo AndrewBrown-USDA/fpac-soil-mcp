@@ -290,6 +290,21 @@ def test_screen_route_is_registered_and_served_before_proxy(start_server, fake_m
     send.assert_not_awaited()
 
 
+def test_standalone_screening_app_serves_screen_without_agent_routes(fake_mcp, monkeypatch):
+    monkeypatch.setenv("FPAC_LOCAL_DEV", "1")
+    monkeypatch.setenv("FPAC_MCP_URL", "http://127.0.0.1:8001/mcp")
+    fake_mcp(_happy_server())
+    from agent_server.screening_server import create_app
+
+    app = create_app()
+    paths = [route.path for route in app.routes]
+    response = TestClient(app).post("/api/geo/screen", json={"geometry": SQUARE})
+
+    assert response.status_code == 200
+    assert "/api/geo/screen" in paths
+    assert "/invocations" not in paths
+
+
 def test_happy_path_returns_display_and_summary(start_server, fake_mcp):
     server = fake_mcp(_happy_server())
 
@@ -464,7 +479,8 @@ def test_oversize_stream_stops_before_later_chunks(start_server, fake_mcp):
             consumed.append("later")
             yield MARKER.encode()
 
-    response = asyncio.run(start_server.geo_screen(ChunkedRequest()))
+    geo_routes = importlib.import_module("agent_server.geo_routes")
+    response = asyncio.run(geo_routes.geo_screen(ChunkedRequest()))
 
     assert response.status_code == 422
     assert json.loads(response.body) == {"detail": "Request body exceeds 256 KB."}

@@ -23,6 +23,7 @@ import { sessionRouter } from './routes/session';
 import { messagesRouter } from './routes/messages';
 import { configRouter } from './routes/config';
 import { feedbackRouter } from './routes/feedback';
+import { createScreeningProxyRouter } from './routes/screening-proxy';
 import { ChatSDKError } from '@databricks/chatbot-core/errors';
 
 // ESM-compatible __dirname
@@ -62,6 +63,9 @@ app.use('/api/session', sessionRouter);
 app.use('/api/messages', messagesRouter);
 app.use('/api/config', configRouter);
 app.use('/api/feedback', feedbackRouter);
+app.use(
+  createScreeningProxyRouter(process.env.FPAC_SCREENING_API_PROXY),
+);
 
 // Agent backend proxy (optional)
 // If API_PROXY is set, proxy /invocations requests to the agent backend
