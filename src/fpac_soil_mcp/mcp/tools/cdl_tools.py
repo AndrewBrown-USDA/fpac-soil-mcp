@@ -79,6 +79,16 @@ def _service_spatial_reference(
     return CRS.from_user_input(spatial_reference), {"wkt": spatial_reference}
 
 
+def _within_service_extent(geometry: Polygon | MultiPolygon, extent: dict[str, float]) -> bool:
+    minx, miny, maxx, maxy = geometry.bounds
+    return not (
+        minx < extent["xmin"]
+        or maxx > extent["xmax"]
+        or miny < extent["ymin"]
+        or maxy > extent["ymax"]
+    )
+
+
 def analyze_cdl_histogram(
     geojson: dict[str, Any] | str,
     product_vintage: str,
@@ -125,14 +135,7 @@ def analyze_cdl_histogram(
                 service_metadata=metadata,
                 error_message="Complete AOI coverage cannot be established from ImageServer extent metadata.",
             )
-        minx, miny, maxx, maxy = geometry.bounds
-        extent = metadata.full_extent
-        if (
-            minx < extent["xmin"]
-            or maxx > extent["xmax"]
-            or miny < extent["ymin"]
-            or maxy > extent["ymax"]
-        ):
+        if not _within_service_extent(geometry, metadata.full_extent):
             return CDLHistogramResponse(
                 status=CDLAnalysisStatus.UNAVAILABLE,
                 geometry_hash=geometry_hash,
@@ -203,14 +206,7 @@ def analyze_cdl_context(geojson: dict[str, Any] | str) -> CDLContextResponse:
                     )
                 )
                 continue
-            minx, miny, maxx, maxy = service_geometry.bounds
-            extent = metadata.full_extent
-            if (
-                minx < extent["xmin"]
-                or maxx > extent["xmax"]
-                or miny < extent["ymin"]
-                or maxy > extent["ymax"]
-            ):
+            if not _within_service_extent(service_geometry, metadata.full_extent):
                 zone_results.append(
                     _unavailable_context_zone(
                         zone_name,

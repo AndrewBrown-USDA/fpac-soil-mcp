@@ -42,6 +42,32 @@ from fpac_soil_mcp.spatial.map_builder import (
 logger = logging.getLogger(__name__)
 
 
+def _soil_query_error(
+    query_type: Literal["point", "mukey"],
+    input_query: dict[str, Any],
+    exc: Exception,
+    *,
+    code: str,
+    error_source: str,
+    endpoint: str,
+    timestamp: str,
+) -> FarmlandClassificationResponse:
+    return FarmlandClassificationResponse(
+        query_type=query_type,
+        input_query=input_query,
+        map_units=[],
+        coverage_status=MAPPING_ERROR,
+        error=ToolError(code=code, message=str(exc), source=error_source),
+        source=QuerySource(
+            service="USDA NRCS Soil Data Access",
+            endpoint=endpoint,
+            timestamp_utc=timestamp,
+        ),
+        limitations=[*REGULATORY_LIMITATIONS, f"Query error: {exc}"],
+        regulatory_notice=REGULATORY_NOTICE,
+    )
+
+
 def get_farmland_classification_by_point(
     latitude: Annotated[float, Field(ge=-90, le=90, allow_inf_nan=False)],
     longitude: Annotated[float, Field(ge=-180, le=180, allow_inf_nan=False)],
@@ -66,25 +92,14 @@ def get_farmland_classification_by_point(
         raw_results = client.get_by_point(latitude=latitude, longitude=longitude)
     except SDAClientError as exc:
         logger.error("Error querying SDA by point (%f, %f): %s", latitude, longitude, exc)
-        return FarmlandClassificationResponse(
-            query_type="point",
-            input_query={"latitude": latitude, "longitude": longitude},
-            map_units=[],
-            coverage_status=MAPPING_ERROR,
-            error=ToolError(
-                code="validation_error"
-                if isinstance(exc, SDAValidationError)
-                else "upstream_error",
-                message=str(exc),
-                source="USDA NRCS Soil Data Access (SDA)",
-            ),
-            source=QuerySource(
-                service="USDA NRCS Soil Data Access",
-                endpoint=client.base_url,
-                timestamp_utc=timestamp,
-            ),
-            limitations=[*REGULATORY_LIMITATIONS, f"Query error: {exc}"],
-            regulatory_notice=REGULATORY_NOTICE,
+        return _soil_query_error(
+            "point",
+            {"latitude": latitude, "longitude": longitude},
+            exc,
+            code="validation_error" if isinstance(exc, SDAValidationError) else "upstream_error",
+            error_source="USDA NRCS Soil Data Access (SDA)",
+            endpoint=client.base_url,
+            timestamp=timestamp,
         )
 
     # Empty result handling (water, unmapped area, out-of-bounds)
@@ -151,45 +166,25 @@ def get_farmland_classification_by_mukey(
     try:
         raw_results = client.get_by_mukey(mukey=mukey)
     except (SDAValidationError, ValueError) as exc:
-        return FarmlandClassificationResponse(
-            query_type="mukey",
-            input_query={"mukey": mukey},
-            map_units=[],
-            coverage_status=MAPPING_ERROR,
-            error=ToolError(
-                code="validation_error",
-                message=str(exc),
-                source="mukey parameter validation",
-            ),
-            source=QuerySource(
-                service="USDA NRCS Soil Data Access",
-                endpoint=client.base_url,
-                timestamp_utc=timestamp,
-            ),
-            limitations=[*REGULATORY_LIMITATIONS, f"Query error: {exc}"],
-            regulatory_notice=REGULATORY_NOTICE,
+        return _soil_query_error(
+            "mukey",
+            {"mukey": mukey},
+            exc,
+            code="validation_error",
+            error_source="mukey parameter validation",
+            endpoint=client.base_url,
+            timestamp=timestamp,
         )
     except SDAClientError as exc:
         logger.error("Error querying SDA by mukey %s: %s", mukey, exc)
-        return FarmlandClassificationResponse(
-            query_type="mukey",
-            input_query={"mukey": mukey},
-            map_units=[],
-            coverage_status=MAPPING_ERROR,
-            error=ToolError(
-                code="validation_error"
-                if isinstance(exc, SDAValidationError)
-                else "upstream_error",
-                message=str(exc),
-                source="USDA NRCS Soil Data Access (SDA)",
-            ),
-            source=QuerySource(
-                service="USDA NRCS Soil Data Access",
-                endpoint=client.base_url,
-                timestamp_utc=timestamp,
-            ),
-            limitations=[*REGULATORY_LIMITATIONS, f"Query error: {exc}"],
-            regulatory_notice=REGULATORY_NOTICE,
+        return _soil_query_error(
+            "mukey",
+            {"mukey": mukey},
+            exc,
+            code="validation_error" if isinstance(exc, SDAValidationError) else "upstream_error",
+            error_source="USDA NRCS Soil Data Access (SDA)",
+            endpoint=client.base_url,
+            timestamp=timestamp,
         )
 
     if not raw_results:

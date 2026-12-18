@@ -106,6 +106,22 @@ def test_cdl_tool_validates_geometry_and_propagates_histogram(monkeypatch):
     assert fake.submitted_geometry["spatialReference"] == {"wkid": 4326}
 
 
+def test_cdl_histogram_accepts_aoi_on_service_extent_boundary(monkeypatch):
+    fake = FakeCDLClient()
+    metadata = fake.get_service_metadata().model_copy(
+        update={"full_extent": {"xmin": 0, "ymin": 0, "xmax": 1, "ymax": 1}}
+    )
+    monkeypatch.setattr(fake, "get_service_metadata", lambda: metadata)
+    monkeypatch.setattr(cdl_tools, "_get_cdl_client", lambda: fake)
+    response = cdl_tools.analyze_cdl_histogram(
+        {"type": "Polygon", "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 0]]]},
+        "2025",
+        [1],
+    )
+    assert response.status is CDLAnalysisStatus.SUCCESS
+    assert fake.submitted_geometry is not None
+
+
 def test_cdl_tool_reprojects_geometry_for_wkt_spatial_reference(monkeypatch):
     fake = WktSpatialReferenceCDLClient()
     monkeypatch.setattr(cdl_tools, "_get_cdl_client", lambda: fake)
