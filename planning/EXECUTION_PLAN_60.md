@@ -81,7 +81,8 @@ clear state, existing completion/caveats preserved, clean planning-only diff.
 ### 60.2.1
 Scope: package `mcp\tools\spatial_analysis_tools.py`, `soil_lookup_tools.py`,
 `cdl_tools.py`, `results.py`, `__init__.py`; tests `test_tools.py`,
-`test_meta_results.py`, `test_cdl_tools.py`, `eval\contract\test_contract.py`.
+`test_meta_results.py`, `test_soil_polygons_map.py`, `test_cdl_tools.py`,
+`eval\contract\test_contract.py`.
 Anchors: analyze_farmland_by_polygon, meta_tool, geometry error handlers.
 Reference: spatial.geometry parsing and current schema-error contract tests.
 Add a failing Point MCP regression, reject invalid input before upstream calls,
