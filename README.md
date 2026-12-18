@@ -62,6 +62,7 @@ flowchart TB
     NASS["NASS QuickStats<br/>Optional county agricultural context"]
     COVER["NASS Cropland Data Layer<br/>Mapped land cover"]
     FOOD["USDA Local Food Portal<br/>Farmers Market directory"]
+    GIS["Future GIS clients<br/>Consume the same MCP map contract"]
 
     HOST --> MCP
     APP -->|"Streamable HTTP"| MCP
@@ -76,10 +77,13 @@ flowchart TB
     RESULT -->|"Analysis and layer descriptions"| APP
     RESULT -->|"include_map=true: display output in _meta"| DISPLAY
     DISPLAY -->|"Display data, separate from model content"| APP
+    RESULT -.-> GIS
+    DISPLAY -.-> GIS
 ```
 
 The example app uses the server's map layer descriptions and separate display
-metadata to render screening results.
+metadata to render screening results. Dashed connections show future GIS clients
+consuming the same map contract, not an existing GIS deployment.
 
 The implementation is organized into transport and registration (`mcp/`), domain workflows (`domain/`), shared geospatial operations (`spatial/`), upstream adapters (`clients/`), and typed contracts and policy (`models/`, `core/`). The detailed component diagram, data flows, and deployment boundaries are in the [Architecture Guide](docs/architecture.md).
 

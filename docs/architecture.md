@@ -93,6 +93,8 @@ flowchart TB
         REVIEW["User-reviewed summary<br/>Confirmation and matching-input gate"]
     end
 
+    GIS["Future GIS software integrations<br/>MCP client with map-contract support"]
+
     TOOLS --> EXACT
     EXACT --> BUILD
     TOOLS --> WRAP
@@ -106,12 +108,17 @@ flowchart TB
     INTERVIEW --> REVIEW
     REVIEW -->|"Confirmed inputs through MCP"| CALC
     CALC --> CHAT
+    BODY -.->|"Analytical contract"| GIS
+    META -.->|"Display contract"| GIS
 ```
 
 The server owns calculations, domain resources, and output contracts. The example app owns chat, questionnaire interaction, confirmation, and rendering. Its map routes call MCP tools directly; the `geo.py` adapter joins display metadata to body layer descriptors for the browser. The chat path keeps map display metadata separate from model-facing content and summarizes that metadata in tool traces.
 
 With `include_map=true`, `analyze_farmland_by_polygon`, `analyze_corridor_fppa`, and `get_soil_polygons_by_geometry` deliver map display data under `_meta["gov.usda.fpac-soil/map"]`. Body descriptors identify layers, authority, source, vintage, style keys, legends, and delivery status. Metadata contains display CRS, bounds, warnings, and layer-keyed feature collections with simplification/truncation information. Display simplification does not change exact analytical results. The soil-geometry retrieval tool also retains its primary top-level features in the body; the metadata split is not a universal removal of geometry from all responses.
 
+Dashed edges show a future GIS integration path, not an existing connector.
+A GIS client can consume the same analytical and display contracts without
+embedding the agent app or recreating screening calculations.
 See [ADR 0017](decisions/0017-server-map-result-contract.md) for the map contract
 and the [agent app guide](../apps/agent-fpac-soil-openai-sdk/README.md) for the
 client's setup and behavior.
