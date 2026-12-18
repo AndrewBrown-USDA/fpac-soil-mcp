@@ -3,24 +3,23 @@
 This document is the field-level contract for productivity and property ratings
 built from Soil Data Viewer (SDV) `sdvattribute` metadata. The decision record is
 [ADR 0014](decisions/0014-registry-validated-sdv-metadata-contract.md); the code
-lives in `src/fpac_soil_mcp/sda_client.py` (`SDV_RATING_REGISTRY` and the
-per-strategy builders). Registry version: `SDV_REGISTRY_VERSION = "1"`.
+lives in `src/fpac_soil_mcp/clients/sda/sdv_registry.py` (`SDV_RATING_REGISTRY`)
+and the per-strategy builders in `clients/sda/sql_templates.py`.
+Registry version: `SDV_REGISTRY_VERSION = "1"`.
 
-Exit criterion this contract satisfies: a validated metadata record
-deterministically produces the correct SDA query, aggregation behavior,
+A validated metadata record determines the SDA query, aggregation behavior,
 provenance, and caveats. `tests/fixtures/sdv_contract_cases.json` pins all four
 for every registry record.
 
 ## Purpose and scope
 
-- The contract is internal to `sda_client.py`. Public MCP tools still accept
-  only the four fixed selectors `nccpi`, `csr2`, `cpi`, and `storie`; no public
+- The contract is internal to the SDA client. Public MCP tools accept
+  only the four lowercase selectors `nccpi`, `csr2`, `cpi`, and `storie`; no public
   tool parameter, `manifest.yaml`, or `server.json` entry exposes metadata
-  selection.
+  selection. Uppercase values and registry aliases are not public arguments;
+  see the [tool usage guide](tool-usage.md#productivity-indices).
 - Only the six records in the registry can be rated. Any other `sdvattribute`
   record is rejected before a query is built.
-- Selecting public properties from a broader validated list is a possible
-  future item, not part of this contract.
 
 ## Required `sdvattribute` fields
 
@@ -62,10 +61,11 @@ come from `interphr`; the registry stores this as `value_column`.
 Both paths end in one registry spec (`SdvRatingSpec`) and then run the same
 builders, aggregation, provenance, and caveat code (one engine).
 
-- **Fixed selector.** `get_productivity_ratings(index_type=...)` and
+- **Internal fixed selector.** `get_productivity_ratings(index_type=...)` and
   `get_county_max_productivity_rating(index_type=...)` normalize the selector
   by exact alias (`_normalize_productivity_index`). Only `nccpi`, `csr2`,
-  `cpi`, and `storie` (and their registry aliases) are accepted here.
+  `cpi`, and `storie` (and their registry aliases) are accepted by these internal
+  client methods. This normalization is not applied to public MCP arguments.
 - **Explicit metadata.** Pass an `sdvattribute` record as `attribute_meta`.
   It takes precedence over `index_type` and is validated with both gates. A
   typical caller first fetches the record with `lookup_sdv_attribute`. This
@@ -111,8 +111,8 @@ are `SDAValidationError` and are raised before any SQL is built or sent.
   1-80 characters from letters, digits, space and `,()-/'.`) and matched exactly
   against `cocropyld.cropname`. There is no default crop. Missing crop:
   `Constraint 'cropname' is required for nonirr_crop_yield.`
-- For backward compatibility a `cropname` key on the `attribute_meta` record is
-  merged into the constraints; an explicit `constraints` value wins.
+- A `cropname` key on the `attribute_meta` record is merged into the constraints;
+  an explicit `constraints` value wins.
 - `build_sdv_rating_query(spec, mukeys, constraints)` and
   `build_sdv_county_max_query(spec, areasymbol, constraints)` dispatch on
   `(table, algorithm)`. `build_dynamic_sdv_query` and
@@ -178,7 +178,7 @@ per-map-unit `yldunits` (`None` when units are mixed). Result rows also carry
 `spec_id`, `algorithm`, `table`, `rule_name`, and `value_column`.
 
 `PRODUCTIVITY_PROVENANCE` and `PRODUCTIVITY_SEMANTICS` are derived from the
-registry for the four public selectors; `corridor_analysis.py` reads its
+registry for the four public selectors; `domain/corridor_analyzer.py` reads its
 fallback sources and sentinels from them.
 
 ## Caveats catalog
@@ -220,8 +220,9 @@ map unit with more than one `yldunits` value for the crop is unrated with
 | `aws_0_100` | Available Water Storage | `chorizon.awc_r` | none | Weighted Average / Weighted Sum, 0-100 cm | 1 | 0-100 cm, 3 | none | none |
 | `nonirr_crop_yield` | Yields of Non-Irrigated Crops (Component) | `cocropyld.nonirryield_r` | none | Weighted Average, nulls-as-zero | 1 | varies, 2 | none | `cropname` |
 
-Only `nccpi`, `storie`, `csr2`, and `cpi` have public selector aliases. Captured
-live records: `tests/fixtures/sdv_attribute_records.json`.
+Only `nccpi`, `csr2`, `cpi`, and `storie` are public selector values. Registry
+aliases remain internal. Captured live records:
+`tests/fixtures/sdv_attribute_records.json`.
 
 ## Adding a record
 
@@ -240,16 +241,17 @@ live records: `tests/fixtures/sdv_attribute_records.json`.
 
 Exposing a new record through a public tool is a separate decision (ADR 0008).
 
-## Unsupported methods and deferrals
+## Unsupported methods and parameters
 
 - Rejected methods: Dominant Component, Most Limiting, Least Limiting, Percent
   Present, and any other `algorithmname` outside `SUPPORTED_SDV_ALGORITHMS`;
   horizon methods outside `SUPPORTED_HORIZON_METHODS`.
-- Caller-selectable AWS depth ranges and a fixed crop allowlist are deferred.
+- AWS uses a fixed depth range; callers cannot select another range. Crop names
+  are validated constraints, not members of a fixed allowlist.
 - Other `sdvattribute` tables (`muaggatt`, `comonth`, `coecoclass`,
   `mucropyld`, ...) are not engine sources. `muaggatt.aws0100wta` is used only as
   a live benchmark cross-check for AWS.
-- The public `get_soil_interpretations` tool (`rule_name` +
-  `aggregation_method`) is separate and unchanged.
+- The public `get_soil_interpretations` tool uses a separate `rule_name` +
+  `aggregation_method` interface.
 - `componentpercentcutoff`, `nullratingreplacementvalue`, and `notratedphrase`
   are recorded but not applied.

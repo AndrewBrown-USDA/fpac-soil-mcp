@@ -12,6 +12,10 @@ source_context: "EXECUTION_PLAN_17, EXECUTION_PLAN_26, EXECUTION_PLAN_27, EXECUT
 
 # 8. NCCPI, CSR2, CPI, and Storie as Validated Public Productivity Indexes
 
+Public MCP calls use the lowercase argument values `nccpi`, `csr2`, `cpi`,
+and `storie`. Uppercase enum names below are internal index labels.
+See the [tool usage guide](../tool-usage.md#productivity-indices).
+
 ## Context and Problem Statement
 
 FPPA Land Evaluation scores require soil productivity ratings. The appropriate

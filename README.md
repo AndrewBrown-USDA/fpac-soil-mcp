@@ -51,6 +51,7 @@ flowchart TB
         ANALYSIS["Analysis tools<br/>Polygon, corridor, preliminary LESA"]
         URBAN["Urban screening"]
         CDL["CDL histogram and context"]
+        MARKET["Optional Farmers Market listings"]
         REF["Guidance tools, resources and prompts<br/>Notices, classes, assessment criteria"]
         RESULT["Typed results and map layer descriptors"]
         DISPLAY["Map display geometry in MCP _meta<br/>gov.usda.fpac-soil/map"]
@@ -60,25 +61,25 @@ flowchart TB
     CENSUS["Census TIGERweb<br/>Urban areas and counties"]
     NASS["NASS QuickStats<br/>Optional county agricultural context"]
     COVER["NASS Cropland Data Layer<br/>Mapped land cover"]
-    GIS["Future GIS clients<br/>Consume the same MCP map contract"]
+    FOOD["USDA Local Food Portal<br/>Farmers Market directory"]
 
     HOST --> MCP
     APP -->|"Streamable HTTP"| MCP
-    MCP --> SOIL & ANALYSIS & URBAN & CDL & REF
+    MCP --> SOIL & ANALYSIS & URBAN & CDL & MARKET & REF
     SDA -->|"Soils and ratings"| SOIL & ANALYSIS
     CENSUS -->|"Boundary geometry"| ANALYSIS & URBAN
     NASS -->|"County context for corridors"| ANALYSIS
     COVER -->|"Land-cover evidence"| CDL
-    SOIL & ANALYSIS & URBAN & CDL & REF --> RESULT
+    FOOD -->|"Directory context"| MARKET
+    SOIL & ANALYSIS & URBAN & CDL & MARKET & REF --> RESULT
     RESULT -->|"Evidence for assistants"| HOST
     RESULT -->|"Analysis and layer descriptions"| APP
     RESULT -->|"include_map=true: display output in _meta"| DISPLAY
     DISPLAY -->|"Display data, separate from model content"| APP
-    RESULT -.-> GIS
-    DISPLAY -.-> GIS
 ```
 
-The example app uses the server's map layer descriptions and separate display metadata to render screening results. The same contract can support future GIS clients; dashed connections show that integration opportunity rather than an existing GIS deployment.
+The example app uses the server's map layer descriptions and separate display
+metadata to render screening results.
 
 The implementation is organized into transport and registration (`mcp/`), domain workflows (`domain/`), shared geospatial operations (`spatial/`), upstream adapters (`clients/`), and typed contracts and policy (`models/`, `core/`). The detailed component diagram, data flows, and deployment boundaries are in the [Architecture Guide](docs/architecture.md).
 
@@ -87,17 +88,33 @@ The implementation is organized into transport and registration (`mcp/`), domain
 ## Features
 
 - **Soil and farmland information**: Look up soil map units and USDA farmland classifications by point, map-unit key, or project-area boundary.
-- **Project-area summaries**: Review mapped farmland categories and acreage, validated soil productivity ratings (NCCPI, CSR2, CPI, or STORIE), and whether an area intersects Census urban boundaries. `productivity_index` (nccpi, csr2, cpi, or storie) selects the index used for Land Evaluation scoring; NCCPI v3 is always included per map unit as national baseline context. The `include_nccpi` argument was removed (breaking change); calls that still send it are rejected.
+- **Project-area summaries**: Review farmland categories, acreage, soil productivity ratings, and overlap with Census urban boundaries.
 - **Preliminary LESA screening**: Calculate candidate Land Evaluation and Site Assessment results from available soil data and supplied Site Assessment inputs. Criterion 2 points may be supplied by an analyst with a rationale; the server does not automatically derive them from CDL.
 - **Cropland Data Layer context**: Explore mapped CDL classes in an area and nearby bands. CDL is a land-cover dataset; it does not verify active farming, determine farmland classification, or automatically produce a Criterion 2 score.
 - **Corridor screening**: Summarize soil and agricultural context along a line-based project corridor and compare alternatives.
+- **Optional agricultural context**: Retrieve county agricultural statistics and nearby Farmers Market directory listings when those integrations are enabled.
 - **Traceable results**: Responses identify sources, coverage, and limitations to help users interpret screening evidence.
 
-**Input compatibility:** The three productivity-index tools publish and accept
-only the canonical lowercase selectors `nccpi`, `csr2`, `cpi`, and `storie`.
-Uppercase values and aliases are rejected before upstream requests. Invalid
-polygon requests return MCP errors rather than zeroed success-shaped summaries;
-valid requests with upstream failures retain explicit typed partial/error evidence.
+### Productivity index selection
+
+The polygon, corridor, and preliminary LESA tools accept these four values for
+`productivity_index`:
+
+| Tool value | Index |
+| :--- | :--- |
+| `nccpi` (default) | National Commodity Crop Productivity Index, version 3 |
+| `csr2` | Iowa Corn Suitability Rating |
+| `cpi` | Crop Productivity Index |
+| `storie` | California Revised Storie Index |
+
+Use the lowercase values above in tool arguments; index labels in results may
+be uppercase. Availability depends on the soil survey and location, so an accepted
+index may still have missing ratings.
+
+The selected index is used for Land Evaluation. Polygon and corridor results
+also report separate NCCPI v3 national-baseline context; that context does not
+replace the selected index in scoring. Check coverage and limitations for both.
+See the [tool usage guide](docs/tool-usage.md) for argument examples and result handling.
 
 ---
 
@@ -123,8 +140,8 @@ valid requests with upstream failures retain explicit typed partial/error eviden
 | :--- | :--- | :--- |
 | [USDA NRCS Soil Data Access (SDA)](https://sdmdataaccess.nrcs.usda.gov/) | SSURGO soil map units, farmland classifications, geometry, and selected soil interpretations. | Soil inventory data; not a site-specific agency determination. |
 | [USDA NASS Cropland Data Layer (CDL)](https://www.nass.usda.gov/Research_and_Science/Cropland/Release/) | Annual mapped land-cover class distributions for project areas and nearby zones. | Mapped classes are not evidence of current activity, ownership, or official farmland status. |
-| [USDA NASS Quick Stats](https://quickstats.nass.usda.gov/) | Optional county-level agricultural statistics used for context in corridor screening. | Disabled by default; requires `NASS_ENABLED=true` and an API key. Agricultural Census or survey summaries, not parcel-level measurements. |
-| [USDA Local Food Portal Farmers Market Directory](https://www.usdalocalfoodportal.com/fe/datasharing/) | Optional Farmers Market directory listings near a requested location. | Disabled by default; requires `USDA_LOCAL_FOOD_ENABLED=true` and an API key. Directory listings are contextual information and may not establish current operation or service availability. |
+| [USDA NASS Quick Stats](https://quickstats.nass.usda.gov/) | Optional county-level agricultural statistics used for context in corridor screening. | Disabled by default; see [Configuration](#configuration). Agricultural Census or survey summaries, not parcel-level measurements. |
+| [USDA Local Food Portal Farmers Market Directory](https://www.usdalocalfoodportal.com/fe/datasharing/) | Optional Farmers Market directory listings near a requested location. | Disabled by default; see [Configuration](#configuration). Listings do not establish current operation or service availability. |
 | [U.S. Census Bureau TIGERweb](https://tigerweb.geo.census.gov/) | Census urban-area and county boundaries. | Boundary overlap is screening context and should be confirmed for formal review. |
 
 CDL results include observed class codes and labels, class counts or shares, product vintage, coverage status, and source provenance. The context tool summarizes the area of interest, a one-mile exterior ring, and a 30-metre exterior band when complete coverage can be established. The histogram tool accepts caller-selected CDL class codes; neither tool assigns farmland classes, decides whether land is actively farmed, or automatically scores Site Assessment Criterion 2. Analysts may provide Criterion 2 points as Site Assessment inputs with a rationale; those proposed points are not an official NRCS score.
@@ -234,7 +251,7 @@ Example configuration for an MCP client.
       "command": "uv",
       "args": [
         "--directory",
-        "/path/to/fpac-soil-mcp",
+        "C:\\path\\to\\fpac-soil-mcp",
         "run",
         "fpac-soil-mcp"
       ],
@@ -260,13 +277,15 @@ Example configuration for an MCP client.
 }
 ```
 
-For the legacy SSE transport, use `http://127.0.0.1:8000/sse`.
+For SSE transport, use `http://127.0.0.1:8000/sse`.
 
 ---
 
 ## Tool Reference
 
-Tools accept validated coordinates, map-unit keys, or GeoJSON geometries. Full input schemas are available through MCP tool discovery.
+Tools accept validated coordinates, map-unit keys, or project geometries.
+MCP tool discovery provides the full input and output schemas; the
+[tool usage guide](docs/tool-usage.md) covers argument examples and result handling.
 
 | Tool | What it does |
 | :--- | :--- |
@@ -277,28 +296,16 @@ Tools accept validated coordinates, map-unit keys, or GeoJSON geometries. Full i
 | `get_soil_polygons_by_geometry` | Return intersecting SSURGO map-unit polygons and attributes. |
 | `get_soil_interpretations` | Retrieve USDA soil interpretation ratings for map units. |
 | `check_urban_area_exemption` | Screen a point or project area against Census 2020 Urban Areas. |
-| `analyze_farmland_by_polygon` | Summarize soil map units, farmland classes, acreage, urban context, and optional productivity ratings in a project area. |
+| `analyze_farmland_by_polygon` | Summarize soil map units, farmland classes, acreage, urban context, and selected productivity ratings in a project area. |
 | `analyze_cdl_histogram` | Summarize selected Cropland Data Layer classes in a project area. |
 | `analyze_cdl_context` | Summarize mapped Cropland Data Layer classes in the project area and two surrounding zones. |
 | `search_farmers_markets` | Find USDA Local Food Portal Farmers Market directory listings near a coordinate. |
 | `analyze_corridor_fppa` | Summarize soil and agricultural context along a linear corridor, by county, with optional alternatives. |
 | `calculate_preliminary_lesa` | Calculate preliminary LESA screening context from supplied project information and available soil data. |
 
-### Farmers Market directory search
-
-Call `search_farmers_markets` with WGS84 longitude and latitude in degrees and a radius in miles greater than zero and no greater than 100:
-
-```json
-{
-  "longitude": -93.62,
-  "latitude": 42.03,
-  "radius_miles": 30
-}
-```
-
-The response includes the search parameters, validated `listings`, source/retrieval `provenance`, and limitations. `status` is `success` for a valid result (including an empty listing array), `unavailable` when the integration is disabled or its key is missing, or `error` when an upstream request or response fails. Unavailable and error results include an `error_message`; invalid coordinates or radius are rejected before a request is made.
-
-Enable the optional integration as described under [Configuration](#configuration). Directory listings do not establish current operation, service availability, active farming, or an official FPPA/LESA determination.
+Invalid requests return MCP errors. Valid requests may return partial evidence
+when a source is unavailable; inspect coverage, errors, and limitations rather
+than treating a successful tool call as proof of complete data.
 
 ---
 
@@ -323,15 +330,34 @@ For network transports, `GET /health` reports service health and `GET /meta` rep
 
 ## Configuration
 
-The default transport is `stdio`, suitable for a local MCP client. For a network deployment, set `MCP_TRANSPORT` to `sse` or `http` and configure `MCP_HOST` and `MCP_PORT` for the deployment environment. USDA NASS Quick Stats is disabled by default; enable it with `NASS_ENABLED=true` and provide `NASS_API_KEY`. The USDA Local Food Portal Farmers Market integration is also disabled by default; enable it with `USDA_LOCAL_FOOD_ENABLED=true` and set `USDA_LOCAL_FOOD_API_KEY`. On Windows, add the key through **Edit environment variables for your account** under User variables so it persists outside the repository and is inherited by newly opened terminals. Do not commit or share the key. See [`.env.example`](.env.example) for supported settings.
+The default transport is `stdio`. For a network deployment, set `MCP_TRANSPORT`
+to `sse` or `http` and configure `MCP_HOST` and `MCP_PORT`.
+
+Optional integrations are disabled by default:
+
+| Integration | Enable with | Credential |
+| :--- | :--- | :--- |
+| NASS Quick Stats | `NASS_ENABLED=true` | `NASS_API_KEY` |
+| Farmers Market directory | `USDA_LOCAL_FOOD_ENABLED=true` | `USDA_LOCAL_FOOD_API_KEY` |
+
+Set credentials in the server process environment or a local, untracked `.env`
+file. Do not commit or share keys. See [`.env.example`](.env.example) for supported
+settings and the [Quickstart Guide](QUICKSTART.md) for client setup.
 
 ## Evaluation
 
-The evaluation program combines offline MCP contracts, Pi agent runs, and MLflow-traced Databricks evaluations. The [evaluation guide](docs/evaluation.md) describes case coverage, recorded results, and safe artifact handling.
+Offline tests check MCP input/output contracts and mocked upstream behavior.
+Opt-in Pi and Databricks evaluations check agent behavior separately. See the
+[evaluation guide](docs/evaluation.md) for how to run these checks and handle
+their artifacts.
 
 ## For Contributors
 
-See [`QUICKSTART.md`](QUICKSTART.md) for setup and client examples, [`docs/architecture.md`](docs/architecture.md) for component responsibilities and data flow, [`AGENTS.md`](AGENTS.md) for development and validation commands, and [`eval/fpac_soil_mcp_harness/README.md`](eval/fpac_soil_mcp_harness/README.md) for the local browser workbench. Evaluation and artifact-handling guidance is in [`docs/evaluation.md`](docs/evaluation.md).
+The [development guide](docs/development.md) covers local checks, the browser
+workbench, and Databricks serverless setup. See [AGENTS.md](AGENTS.md) for repository
+conventions, the [architecture guide](docs/architecture.md) for implementation
+boundaries, and the [evaluation guide](docs/evaluation.md) for validation and
+artifact handling.
 
 ---
 

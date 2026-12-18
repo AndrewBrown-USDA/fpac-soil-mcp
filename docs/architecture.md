@@ -93,8 +93,6 @@ flowchart TB
         REVIEW["User-reviewed summary<br/>Confirmation and matching-input gate"]
     end
 
-    GIS["Future GIS software integrations<br/>MCP client with map-contract support"]
-
     TOOLS --> EXACT
     EXACT --> BUILD
     TOOLS --> WRAP
@@ -108,15 +106,15 @@ flowchart TB
     INTERVIEW --> REVIEW
     REVIEW -->|"Confirmed inputs through MCP"| CALC
     CALC --> CHAT
-    BODY -.->|"Analytical contract"| GIS
-    META -.->|"Display contract"| GIS
 ```
 
 The server owns calculations, domain resources, and output contracts. The example app owns chat, questionnaire interaction, confirmation, and rendering. Its map routes call MCP tools directly; the `geo.py` adapter joins display metadata to body layer descriptors for the browser. The chat path keeps map display metadata separate from model-facing content and summarizes that metadata in tool traces.
 
 With `include_map=true`, `analyze_farmland_by_polygon`, `analyze_corridor_fppa`, and `get_soil_polygons_by_geometry` deliver map display data under `_meta["gov.usda.fpac-soil/map"]`. Body descriptors identify layers, authority, source, vintage, style keys, legends, and delivery status. Metadata contains display CRS, bounds, warnings, and layer-keyed feature collections with simplification/truncation information. Display simplification does not change exact analytical results. The soil-geometry retrieval tool also retains its primary top-level features in the body; the metadata split is not a universal removal of geometry from all responses.
 
-Dashed edges identify a future integration path, not an existing GIS connector. A GIS client can implement the same descriptor/metadata contract without embedding the agent app or recreating screening calculations. See [ADR 0017](decisions/0017-server-map-result-contract.md) for the map contract and the [agent app guide](../apps/agent-fpac-soil-openai-sdk/README.md) for the existing client.
+See [ADR 0017](decisions/0017-server-map-result-contract.md) for the map contract
+and the [agent app guide](../apps/agent-fpac-soil-openai-sdk/README.md) for the
+client's setup and behavior.
 
 ## Responsibilities and Boundaries
 
@@ -128,6 +126,13 @@ Dashed edges identify a future integration path, not an existing GIS connector. 
 - **Contracts and policy (`models/`, `core/`)** hold response schemas, authority and provenance types, configuration, error types, regulatory notices, and privacy protections. Results should communicate partial coverage and unavailable upstream data rather than imply unsupported completeness.
 - **Resources and prompts** provide discoverable FPPA notices, screening guidance, farmland classes, assessment criteria, and guided workflow templates. They complement tools and do not replace formal review.
 - **HTTP routes** are operational endpoints: `/health` reports service health and `/meta` reports server metadata. They are distinct from MCP tools.
+
+The three productivity-index tools enforce the lowercase public values `nccpi`,
+`csr2`, `cpi`, and `storie` before upstream calls. Internal index enums and SDA
+registry aliases are separate from this input contract. Polygon and corridor
+analysis retain supplementary NCCPI baseline context without substituting it for
+the selected scoring index. See [tool usage](tool-usage.md) for arguments and
+result interpretation.
 
 ## Data Sources
 
