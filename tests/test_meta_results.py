@@ -15,12 +15,15 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from fastmcp import Client
+from shapely.geometry import box
 
 from fpac_soil_mcp.clients.sda import SDAClientError
+from fpac_soil_mcp.core.constants import REGULATORY_NOTICE
 from fpac_soil_mcp.domain.corridor_analyzer import CorridorAnalyzer
 from fpac_soil_mcp.domain.polygon_analyzer import PolygonAnalyzer
 from fpac_soil_mcp.mcp.app import create_mcp_server
 from fpac_soil_mcp.models.map import MAP_META_KEY
+from fpac_soil_mcp.spatial.geometry import calculate_acreage
 from tests.test_map_tool_contracts import CENTERLINE, POLYGON, _nass, _sda, _tiger
 
 DISPLAY_KEYS = {"coordinates", "feature_collection", "bounds"}
@@ -35,10 +38,62 @@ def _failing_sda() -> MagicMock:
     return sda
 
 
+def _rating_failure_sda() -> MagicMock:
+    sda = _sda()
+    sda.get_interpretations.side_effect = SDAClientError("synthetic rating failure")
+    sda.get_productivity_ratings.side_effect = SDAClientError("synthetic rating failure")
+    return sda
+
+
+def _partial_sda() -> MagicMock:
+    sda = _sda()
+    spatial = sda.get_spatial_intersection.side_effect
+    calls = 0
+
+    def one_failure(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise SDAClientError("synthetic county failure")
+        return spatial(*args, **kwargs)
+
+    sda.get_spatial_intersection.side_effect = one_failure
+    return sda
+
+
+def _two_county_tiger() -> MagicMock:
+    tiger = _tiger()
+
+    def partition(geometry_input, counties=None, **kwargs):
+        return [
+            {
+                "state_fips": "99",
+                "county_fips": county,
+                "county_name": county,
+                "state_name": "ZZ",
+                "geometry": geometry_input.intersection(bounds),
+                "calculated_acres": calculate_acreage(geometry_input.intersection(bounds)),
+            }
+            for county, bounds in (
+                ("001", box(-1, -1, 0.005, 1)),
+                ("003", box(0.005, -1, 1, 1)),
+            )
+        ]
+
+    tiger.partition_geometry_by_counties.side_effect = partition
+    return tiger
+
+
 # (case id, tool, arguments, SDA factory)
 CASES: list[tuple[str, str, dict[str, Any], Callable[[], MagicMock]]] = [
     ("polygon", "analyze_farmland_by_polygon", {"geojson": POLYGON}, _sda),
     ("polygon_sda_error", "analyze_farmland_by_polygon", {"geojson": POLYGON}, _failing_sda),
+    (
+        "polygon_rating_error",
+        "analyze_farmland_by_polygon",
+        {"geojson": POLYGON},
+        _rating_failure_sda,
+    ),
     (
         "corridor",
         "analyze_corridor_fppa",
@@ -50,6 +105,12 @@ CASES: list[tuple[str, str, dict[str, Any], Callable[[], MagicMock]]] = [
         "analyze_corridor_fppa",
         {"centerline": CENTERLINE, "buffer_distance": 50.0, "buffer_units": "meters"},
         _failing_sda,
+    ),
+    (
+        "corridor_partial_error",
+        "analyze_corridor_fppa",
+        {"centerline": CENTERLINE, "buffer_distance": 50.0, "buffer_units": "meters"},
+        _partial_sda,
     ),
     ("soil_polygons", "get_soil_polygons_by_geometry", {"geojson": POLYGON}, _sda),
     (
@@ -83,7 +144,16 @@ def case(request: pytest.FixtureRequest) -> Iterator[tuple[str, str, dict[str, A
         ),
         patch("fpac_soil_mcp.mcp.tools.soil_lookup_tools.SDAClient", side_effect=sda),
     ):
-        yield case_id, tool, arguments
+        if case_id == "corridor_partial_error":
+            with patch(
+                "fpac_soil_mcp.mcp.tools.spatial_analysis_tools.CorridorAnalyzer",
+                side_effect=lambda: CorridorAnalyzer(
+                    sda_client=sda(), tigerweb_client=_two_county_tiger(), nass_client=_nass()
+                ),
+            ):
+                yield case_id, tool, arguments
+        else:
+            yield case_id, tool, arguments
 
 
 def _call_both(tool: str, arguments: dict[str, Any]) -> dict[bool, Any]:
@@ -144,8 +214,33 @@ def test_display_geometry_only_in_meta(case) -> None:
         return
 
     for flag, result in results.items():
+        assert not result.is_error
         body = result.structured_content
         assert isinstance(body, dict)
+        assert body["regulatory_notice"] == REGULATORY_NOTICE
+        if case_id == "polygon_sda_error":
+            assert body["coverage_status"] == "error"
+            assert body["manifest"]["land_evaluation"]["coverage_status"] == "error"
+            assert body["map_units"] == []
+            assert any("synthetic failure" in line for line in body["limitations"])
+        elif case_id == "polygon_rating_error":
+            assert body["coverage_status"] in {"covered", "partial"}
+            assert body["manifest"]["land_evaluation"]["coverage_status"] == "error"
+            assert body["map_units"]
+            assert all(unit["productivity_rating"] is None for unit in body["map_units"])
+            assert all(
+                unit["productivity_coverage_status"] == "error" for unit in body["map_units"]
+            )
+        elif case_id == "corridor_partial_error":
+            failed, successful = body["county_segments"]
+            assert failed["coverage_status"] == "error"
+            assert failed["map_units"] == []
+            assert successful["coverage_status"] != "error"
+            assert successful["map_units"]
+            assert body["reconciliation_summary"]["productivity_coverage_status"] == "error"
+            assert any("synthetic county failure" in line for line in body["limitations"])
+        elif case_id == "corridor_county_sda_error":
+            assert all(segment["coverage_status"] == "error" for segment in body["county_segments"])
         assert len(result.content) == 1
         text = json.loads(result.content[0].text)
         assert text == body
