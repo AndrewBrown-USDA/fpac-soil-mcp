@@ -18,16 +18,16 @@ Resume: this file and EXECUTION_PLAN_60.md. Raw submission/snapshot stays outsid
 
 | Task | Status | Code commit |
 | --- | --- | --- |
-| 60.1.1 | done | planning-only |
-| 60.2.1 | done | 38dd112 |
+| 60.1.1 | done | ccb9d01 (planning) |
+| 60.2.1 | done | 38dd112, f32283d |
 | 60.3.1 | done | b2fe95b |
 | 60.4.1 | done | 7ecadaa |
 | 60.5.1 | done | 66c5f69 |
 | 60.6.1 | done | 0987520 |
 | 60.7.1 | done | 33edcec (docs) |
 | 60.8.1 | done | c9f20d9 |
-| 60.9.1 | done | planning-only |
-| 60.10.1 | pending | |
+| 60.9.1 | done | 6926336 (planning) |
+| 60.10.1 | done | final planning reconciliation |
 
 ## Task reports
 
@@ -90,3 +90,19 @@ Resume: this file and EXECUTION_PLAN_60.md. Raw submission/snapshot stays outsid
 - Script has six concise mission/success/error/partial/evaluation/limitation beats.
 - Matched manual/MCP protocol defines effort, completion, facts, boundaries, and rework.
 - No measured savings, mission lift, new scores, or server-performance claims.
+
+### 60.10.1
+- Full serial offline gate: 1234 passed, 45 deselected; baseline was 1182 passed.
+- Root Ruff check passed; format check passed (849 files).
+- Reviewed accumulated implementation diff; no app/frontend or v1-v3 changes.
+- Direct in-memory MCP check confirms Point is an error, with no structured summary;
+  all three selector schemas have exactly four lowercase values/default nccpi.
+- Rechecked source SHA-256, all 11 metric denominators/rates, five source run IDs,
+  and evidence documentation links. No raw export, snapshot, or coordinates added.
+- Planning/evidence/task records persisted separately in 6926336; README layout
+  corrected in a48b213. Earlier planning commits: ccb9d01 and d087506.
+- GOALS marks local outcomes complete and G72 as the next gated focus.
+- Historical scores unchanged. No experiments, model calls, privacy implementation,
+  live-service tests, push, PR, or deployment. Existing dependency warnings remain.
+- All approved local tasks are complete; external and explicitly deferred scopes
+  are not silently counted as accomplished.

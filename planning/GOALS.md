@@ -1,59 +1,40 @@
 # Project Goals (`planning/GOALS.md`)
 
 Last Updated: 2026-12-18
-Source State: STATE_56.md through STATE_59.md; Team 032 hackathon judge feedback;
+Source State: STATE_56.md through STATE_60.md; Team 032 hackathon judge feedback;
 local submission evaluation summary dated 2026-11-23.
 
 Scope: start with work that does not require the Databricks experiment. Plan 60
-implements local tool reliability, prompt, documentation, and evidence work.
+completed local tool reliability, prompt, documentation, and evidence work.
 Historical scores are not current-server correctness guarantees. No functionality
 expansion or official FPPA determination is authorized.
 
-## Circled Goal (Active)
+## Circled Goal (Next, Gated)
 
-- **[G69]** Repository-verifiable reliability defects are reproduced and corrected
-  with focused regressions before experiment-based evaluation.
-  - Why now: truthful invalid-request and partial-failure contracts unblock
-    trustworthy evaluation, evidence publication, and demonstrations.
-  - Exit criteria: invalid geometry is a genuine MCP error before upstream work;
-    all three productivity-index schemas expose and enforce `nccpi`, `csr2`,
-    `cpi`, `storie`; controlled outages and partial failures preserve explicit
-    status, useful evidence, provenance, null ratings, and preliminary notices.
-  - Files: package `mcp/tools`, shared selector model, existing tool/contract tests.
-  - Critical path: reproduce Point input; fix invalid-input boundary; constrain
-    selectors; verify controlled total and partial failures; run offline gates.
-  - First action: Plan 60's MCP regression for a Point passed to the polygon tool.
+- **[G72]** Trace review and controlled agent cases classify historical
+  correctness, screening-boundary, and required-status failures as server,
+  upstream-data, agent, or evaluation defects.
+  - Status: deferred; not authorized or implemented by Plan 60.
+  - Why next: local tool contracts are now verified; historical agent/scorer
+    failures remain unattributed and their scores remain unchanged.
+  - Depends on: completed G69 and G70; privacy review before trace sharing.
+  - Trigger: relevant complete trace/export evidence and authorization for
+    agent/scorer work are available.
+  - First action after the trigger: inspect only the relevant exported results
+    and match run/code/prompt/corpus provenance before adjudicating failures.
+  - Preserve original automated scores and separate adjudications.
 
 ## Sequenced Goals (Dependency DAG)
 
-- **[G70]** The future evaluation prompt matches its documented routing policy,
-  while earlier prompt versions remain reproducible.
-  - Depends on: G69
-  - Exit criteria: v1-v3 unchanged; corrected v4 is default and passes offline
-    policy/loading tests. No measured efficiency gain is claimed without a run.
-- **[G73]** The 210-attempt submission evidence has repository-checkable provenance,
-  exact eligible denominators, and an explicit verification level.
-  - Depends on: G69, G70 for the completed local follow-up account
-  - Publish the safe available summary now; independent trace reaggregation is
-    deferred until the referenced export/notebook is available.
-- **[G74]** A concise evidence-led demo and mission-impact measurement protocol
-  show successful screening, an error/partial result, and evaluation limitations.
-  - Depends on: G69, G73
-  - Measured operational impact remains deferred until a comparable study runs.
-- **[G57]** Plan 56's triage and completion evidence are reconciled with the
-  current goal graph without reimplementing shipped map hardening.
-  - Depends on: G69
-  - Evidence: STATE_56.md records the triage and goals G58-G66 mostly met.
-    Retain the corridor Edit caveat, waived corridor Undo, and external checks.
-    Do not reopen those as part of judge-feedback tool work.
+- G69 -> G70 -> G73 available-summary publication -> G74 demo/protocol is complete.
+- G69 -> G57 completion reconciliation is complete.
+- G72 -> G73 independent trace verification remains gated by exported evidence.
+- G74 measured impact remains gated by an authorized study, not by an assumed
+  improvement in agent scores. See Deferred for the remaining exit criteria.
 
 ## Independent Backlog
 
-- **[G75]** Root AGENTS.md's file map, workflows, and entry point match the
-  existing layered package.
-- **[G76]** Repeated soil-tool error construction and CDL extent checks use
-  bounded shared helpers with unchanged response semantics.
-  - Execute after G69 so refactoring does not hide reliability changes.
+No uncompleted locally executable Plan 60 work remains. G75 and G76 are complete.
 
 ## Deferred
 
@@ -62,13 +43,8 @@ expansion or official FPPA determination is authorized.
   - Trigger: user authorizes privacy implementation.
   - Document current TOOL/AGENT span exposure now; risk documentation is not
     implemented coordinate redaction. Raw traces/snapshots stay outside Git.
-- **[G72]** Trace review and controlled agent cases classify historical
-  correctness, screening-boundary, and required-status failures as server,
-  upstream-data, agent, or evaluation defects.
-  - Depends on: G69, G70; privacy review before trace sharing
-  - Trigger: local tool work passes and relevant trace/export evidence and
-    authorization for agent/scorer work are available.
-  - Preserve original automated scores and separate adjudications.
+- G72 is the next gated focus above; local tool tests do not satisfy its
+  historical agent/scorer exit criteria.
 - **[G73, trace verification]** The historical 210-attempt totals are independently
   regenerated from the referenced results notebook or safe export.
   - Trigger: incoming workspace snapshot contains the complete relevant export.
@@ -98,6 +74,26 @@ expansion or official FPPA determination is authorized.
 
 ## Completed
 
+- **[G69]** Invalid polygon requests are genuine MCP errors before upstream work;
+  all three public selector schemas enforce `nccpi`, `csr2`, `cpi`, `storie`.
+  Controlled total, rating-only, and county-partial failures preserve truthful
+  typed evidence, provenance, null ratings, notices, and map `_meta` separation.
+  Evidence: STATE_60.md; integrated offline suite 1234 passed, Ruff clean.
+- **[G70]** V1-v3 are unchanged; corrected v4 is default and passes offline
+  loading/policy checks. No measured agent benefit is claimed.
+- **[G73, available-summary publication]** Safe historical evidence contains the
+  source hash, five run IDs, settings, exact denominators, and verification level.
+  Evidence: `evidence/60-submission-evaluation.md`; trace reaggregation is deferred.
+- **[G74, demo/protocol]** Six evidence-led demo beats and a matched manual/MCP
+  measurement protocol cover success, errors, partial evidence, and limitations.
+  Evidence: `evidence/60-demo-and-impact.md`; no recording or measured lift claimed.
+- **[G75]** Root AGENTS.md matches current package paths and console entry point.
+  Evidence: STATE_60.md, 39 package path references checked.
+- **[G76]** Shared soil error-response and inclusive CDL extent helpers preserve
+  existing response semantics. Evidence: STATE_60.md and focused regressions.
+- **[G57]** Plan 56 completion is reconciled without reimplementing shipped map
+  hardening. Corridor Edit remains unresolved, corridor Undo waived, and external
+  checks deferred as recorded below and in STATE_56.md.
 - **[G50]-[G56]** Plan 55 corridor attachment, toolbar, geometry I/O,
   measurement preview, labels, and collapsed output. Evidence: STATE_55.md.
 - **[G58]** Offline AOI/corridor browser and stream-retry fixtures. Depends on:
