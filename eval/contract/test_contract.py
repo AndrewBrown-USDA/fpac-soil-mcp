@@ -432,6 +432,37 @@ async def test_invalid_polygon_requests_are_mcp_errors_before_upstream_calls(
     cdl.assert_not_called()
 
 
+@pytest.mark.parametrize(
+    "invalid_arguments",
+    [
+        {"product_vintage": ""},
+        {"product_vintage": "   "},
+        {"qualifying_class_values": []},
+        {"qualifying_class_values": [-1]},
+        {"nodata_class_values": [-1]},
+    ],
+)
+async def test_invalid_cdl_histogram_parameters_fail_before_upstream_calls(
+    invalid_arguments: dict[str, Any],
+) -> None:
+    arguments = {
+        "geojson": {
+            "type": "Polygon",
+            "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 0]]],
+        },
+        "product_vintage": "2025",
+        "qualifying_class_values": [1],
+        **invalid_arguments,
+    }
+    with patch("fpac_soil_mcp.mcp.tools.cdl_tools._get_cdl_client") as cdl:
+        async with fastmcp.Client(create_mcp_server()) as client:
+            result = await client.call_tool(
+                "analyze_cdl_histogram", arguments, raise_on_error=False
+            )
+    assert result.is_error
+    cdl.assert_not_called()
+
+
 async def test_public_tool_metadata_is_complete_and_action_oriented() -> None:
     expected = {
         "analyze_cdl_histogram",

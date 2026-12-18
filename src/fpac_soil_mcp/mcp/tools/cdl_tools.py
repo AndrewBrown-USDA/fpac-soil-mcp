@@ -6,8 +6,9 @@ import hashlib
 import json
 from datetime import UTC, datetime
 from functools import lru_cache
-from typing import Any
+from typing import Annotated, Any
 
+from pydantic import Field
 from pyproj import CRS, Transformer
 from shapely.geometry import MultiPolygon, Polygon
 from shapely.ops import transform, unary_union
@@ -91,9 +92,9 @@ def _within_service_extent(geometry: Polygon | MultiPolygon, extent: dict[str, f
 
 def analyze_cdl_histogram(
     geojson: dict[str, Any] | str,
-    product_vintage: str,
-    qualifying_class_values: list[int],
-    nodata_class_values: list[int] | None = None,
+    product_vintage: Annotated[str, Field(pattern=r"\S")],
+    qualifying_class_values: Annotated[list[Annotated[int, Field(ge=0)]], Field(min_length=1)],
+    nodata_class_values: list[Annotated[int, Field(ge=0)]] | None = None,
 ) -> CDLHistogramResponse:
     """Compute preliminary NASS CDL land-cover histogram evidence for a polygon AOI."""
     geometry_hash = _fallback_geometry_hash(geojson)
