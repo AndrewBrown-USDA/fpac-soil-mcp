@@ -347,6 +347,51 @@ async def test_every_tool_exposes_an_input_schema() -> None:
         assert isinstance(tool.input_schema, dict) and tool.input_schema, tool.name
 
 
+async def test_productivity_selectors_publish_exact_lowercase_enum() -> None:
+    async with fastmcp.Client(create_mcp_server()) as client:
+        tools = await client.list_tools()
+    selectors = {
+        tool.name: tool.input_schema["properties"]["productivity_index"]
+        for tool in tools
+        if "productivity_index" in tool.input_schema["properties"]
+    }
+    assert set(selectors) == {
+        "analyze_farmland_by_polygon",
+        "analyze_corridor_fppa",
+        "calculate_preliminary_lesa",
+    }
+    for selector in selectors.values():
+        assert selector["enum"] == ["nccpi", "csr2", "cpi", "storie"]
+        assert selector["default"] == "nccpi"
+
+
+@pytest.mark.parametrize("index", ["NCCPI", "CSR2", "corn", " nccpi ", "unsupported"])
+@pytest.mark.parametrize(
+    ("tool", "arguments"),
+    [
+        ("analyze_farmland_by_polygon", {"geojson": {}}),
+        ("analyze_corridor_fppa", {"centerline": {}, "buffer_distance": 10}),
+        ("calculate_preliminary_lesa", {"project_name": "Synthetic", "geometry": {}}),
+    ],
+)
+async def test_noncanonical_selectors_fail_before_tool_execution(
+    index: str, tool: str, arguments: dict[str, Any]
+) -> None:
+    with (
+        patch("fpac_soil_mcp.mcp.tools.spatial_analysis_tools.PolygonAnalyzer") as polygon,
+        patch("fpac_soil_mcp.mcp.tools.spatial_analysis_tools.CorridorAnalyzer") as corridor,
+        patch("fpac_soil_mcp.mcp.tools.lesa_tools.PolygonAnalyzer") as lesa,
+    ):
+        async with fastmcp.Client(create_mcp_server()) as client:
+            result = await client.call_tool(
+                tool, {**arguments, "productivity_index": index}, raise_on_error=False
+            )
+    assert result.is_error
+    polygon.assert_not_called()
+    corridor.assert_not_called()
+    lesa.assert_not_called()
+
+
 @pytest.mark.parametrize(
     ("tool_name", "arguments"),
     [
