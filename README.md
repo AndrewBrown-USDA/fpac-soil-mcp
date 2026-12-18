@@ -88,16 +88,16 @@ The implementation is organized into transport and registration (`mcp/`), domain
 
 - **Soil and farmland information**: Look up soil map units and USDA farmland classifications by point, map-unit key, or project-area boundary.
 - **Project-area summaries**: Review mapped farmland categories and acreage, validated soil productivity ratings (NCCPI, CSR2, CPI, or STORIE), and whether an area intersects Census urban boundaries. `productivity_index` (nccpi, csr2, cpi, or storie) selects the index used for Land Evaluation scoring; NCCPI v3 is always included per map unit as national baseline context. The `include_nccpi` argument was removed (breaking change); calls that still send it are rejected.
+- **Preliminary LESA screening**: Calculate candidate Land Evaluation and Site Assessment results from available soil data and supplied Site Assessment inputs. Criterion 2 points may be supplied by an analyst with a rationale; the server does not automatically derive them from CDL.
+- **Cropland Data Layer context**: Explore mapped CDL classes in an area and nearby bands. CDL is a land-cover dataset; it does not verify active farming, determine farmland classification, or automatically produce a Criterion 2 score.
+- **Corridor screening**: Summarize soil and agricultural context along a line-based project corridor and compare alternatives.
+- **Traceable results**: Responses identify sources, coverage, and limitations to help users interpret screening evidence.
 
 **Input compatibility:** The three productivity-index tools publish and accept
 only the canonical lowercase selectors `nccpi`, `csr2`, `cpi`, and `storie`.
 Uppercase values and aliases are rejected before upstream requests. Invalid
 polygon requests return MCP errors rather than zeroed success-shaped summaries;
 valid requests with upstream failures retain explicit typed partial/error evidence.
-- **Preliminary LESA screening**: Calculate candidate Land Evaluation and Site Assessment results from available soil data and supplied Site Assessment inputs. Criterion 2 points may be supplied by an analyst with a rationale; the server does not automatically derive them from CDL.
-- **Cropland Data Layer context**: Explore mapped CDL classes in an area and nearby bands. CDL is a land-cover dataset; it does not verify active farming, determine farmland classification, or automatically produce a Criterion 2 score.
-- **Corridor screening**: Summarize soil and agricultural context along a line-based project corridor and compare alternatives.
-- **Traceable results**: Responses identify sources, coverage, and limitations to help users interpret screening evidence.
 
 ---
 
