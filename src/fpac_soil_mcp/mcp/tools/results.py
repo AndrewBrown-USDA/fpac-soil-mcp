@@ -3,12 +3,34 @@
 from __future__ import annotations
 
 import functools
+import inspect
 from collections.abc import Callable
 from typing import Any, Protocol
 
 from fastmcp.tools import ToolResult
 
+from fpac_soil_mcp.core.constants import REGULATORY_NOTICE
 from fpac_soil_mcp.models.map import MAP_META_KEY, MapBlock
+from fpac_soil_mcp.spatial.geometry import GeometryValidationError, parse_geojson_geometry
+
+
+def validated_geometry_tool(
+    func: Callable[..., Any],
+    parser: Callable[[dict | str], object] = parse_geojson_geometry,
+) -> Callable[..., Any]:
+    """Reject invalid polygon requests before domain clients can run."""
+    signature = inspect.signature(func)
+
+    @functools.wraps(func)
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
+        arguments = signature.bind(*args, **kwargs).arguments
+        try:
+            parser(arguments["geojson"])
+        except GeometryValidationError as exc:
+            raise ValueError(f"Invalid geojson: {exc}. {REGULATORY_NOTICE}") from exc
+        return func(*args, **kwargs)
+
+    return wrapper
 
 
 class MapResponse(Protocol):
@@ -40,4 +62,4 @@ def meta_tool(func: Callable[..., MapResponse]) -> Callable[..., ToolResult]:
     return wrapper
 
 
-__all__ = ["meta_tool"]
+__all__ = ["meta_tool", "validated_geometry_tool"]

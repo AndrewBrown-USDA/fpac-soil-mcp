@@ -14,6 +14,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from fastmcp import FastMCP
+from fastmcp.exceptions import ToolError
 from shapely.geometry import box
 
 from fpac_soil_mcp.clients.sda import SDAClient, SDAClientError
@@ -133,11 +134,9 @@ def test_unclipped_title_says_full_survey_polygons(mcp, sda):
     assert payload["properties"]["clipped"] is False
 
 
-def test_invalid_geometry_returns_descriptor_map(mcp, sda):
-    payload = _call(mcp, geojson={"type": "Point", "coordinates": [0.0, 0.0]}, include_map=True)
-    assert payload["error"]
-    assert payload["features"] == []
-    assert all(layer["delivery"] == "omitted" for layer in payload["map"]["layers"])
+def test_invalid_geometry_is_a_tool_error(mcp, sda):
+    with pytest.raises(ToolError, match="Invalid geojson"):
+        _call(mcp, geojson={"type": "Point", "coordinates": [0.0, 0.0]}, include_map=True)
     sda.get_spatial_intersection.assert_not_called()
 
 

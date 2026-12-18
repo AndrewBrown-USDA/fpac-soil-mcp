@@ -91,7 +91,9 @@ def _call_both(tool: str, arguments: dict[str, Any]) -> dict[bool, Any]:
         async with Client(create_mcp_server()) as client:
             # 1. The client validates structuredContent against the output schema.
             return {
-                flag: await client.call_tool(tool, {**arguments, "include_map": flag})
+                flag: await client.call_tool(
+                    tool, {**arguments, "include_map": flag}, raise_on_error=False
+                )
                 for flag in (False, True)
             }
 
@@ -135,6 +137,11 @@ def _normalized(body: dict[str, Any]) -> dict[str, Any]:
 def test_display_geometry_only_in_meta(case) -> None:
     case_id, tool, arguments = case
     results = _call_both(tool, arguments)
+
+    if case_id == "soil_polygons_validation_error":
+        assert all(result.is_error for result in results.values())
+        assert all(result.structured_content is None for result in results.values())
+        return
 
     for flag, result in results.items():
         body = result.structured_content

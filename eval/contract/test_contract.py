@@ -347,6 +347,46 @@ async def test_every_tool_exposes_an_input_schema() -> None:
         assert isinstance(tool.input_schema, dict) and tool.input_schema, tool.name
 
 
+@pytest.mark.parametrize(
+    ("tool_name", "arguments"),
+    [
+        ("analyze_farmland_by_polygon", {}),
+        ("get_soil_polygons_by_geometry", {}),
+        ("analyze_cdl_context", {}),
+        (
+            "analyze_cdl_histogram",
+            {"product_vintage": "2025", "qualifying_class_values": [1]},
+        ),
+    ],
+)
+@pytest.mark.parametrize(
+    "geometry",
+    [
+        {"type": "Point", "coordinates": [0, 0]},
+        {"type": "Polygon", "coordinates": []},
+        "not GeoJSON",
+    ],
+)
+async def test_invalid_polygon_requests_are_mcp_errors_before_upstream_calls(
+    tool_name: str, arguments: dict[str, Any], geometry: Any
+) -> None:
+    with (
+        patch("fpac_soil_mcp.mcp.tools.spatial_analysis_tools.PolygonAnalyzer") as analyzer,
+        patch("fpac_soil_mcp.mcp.tools.soil_lookup_tools.SDAClient") as sda,
+        patch("fpac_soil_mcp.mcp.tools.cdl_tools._get_cdl_client") as cdl,
+    ):
+        async with fastmcp.Client(create_mcp_server()) as client:
+            result = await client.call_tool(
+                tool_name, {**arguments, "geojson": geometry}, raise_on_error=False
+            )
+
+    assert result.is_error
+    assert result.structured_content is None
+    analyzer.assert_not_called()
+    sda.assert_not_called()
+    cdl.assert_not_called()
+
+
 async def test_public_tool_metadata_is_complete_and_action_oriented() -> None:
     expected = {
         "analyze_cdl_histogram",
