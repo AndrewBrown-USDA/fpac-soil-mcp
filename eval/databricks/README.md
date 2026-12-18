@@ -10,7 +10,7 @@ serverless compute. No service principal is required.
 - `scorers.py` -- Deterministic scorers + MLflow judges (decision D9)
 - `run_mlflow_eval.py` -- CLI runner (contract C5)
 - `run_t1_eval_notebook.py` -- Databricks notebook wrapper for the 5-case serverless check
-- `prompts/system_prompt_v{N}.txt` -- Versioned system prompts (`v3` default; `v1` and `v2` kept for comparison)
+- `prompts/system_prompt_v{N}.txt` -- Versioned system prompts (`v4` default; `v1`-`v3` preserved for historical comparisons)
 - `test_databricks_agent.py`, `test_databricks_scorers.py`, `test_databricks_runner.py` -- Offline tests
 - `test_databricks_dry_run.py` -- Dry-run tests that pass with or without the `eval-databricks` group
 
@@ -93,24 +93,24 @@ up as tool errors in the traces; rerun after the window.
 | `--experiment` | `/Users/<user>/fpac-soil-mcp-eval` | MLflow experiment path |
 | `--max-workers` | 1 | Parallel eval workers (sets `MLFLOW_GENAI_EVAL_MAX_WORKERS`) |
 | `--max-turns` | 8 | Max agent turns per case |
-| `--system-prompt-version` | `v3` | System prompt version (from `prompts/`) |
+| `--system-prompt-version` | `v4` | System prompt version (from `prompts/`) |
 | `--dry-run` | | Build records and list scorer names only; no model calls, no MLflow needed |
 
 ## System prompt versioning
 
 Versioned prompts live at `prompts/system_prompt_v{N}.txt`. The `--system-prompt-version`
 flag selects one; available versions are discovered from the `prompts/` directory.
-The default is `v3`: the `v2` forced-tool screening role plus tool routing
-guidance (tools for computation, `read_resource` for reference data, `get_prompt`
-for guided walkthroughs) and productivity index guidance (a requested
-state-validated index such as CSR2, CPI, or STORIE is primary for Land
-Evaluation scoring; NCCPI is supplementary national context). Compared with `v2`, `v1` additionally named
-`fppa://regulatory-notice` as an example resource, a carry-over from the Pi
-harness resource tests; it led the agent to re-read the notice on nearly every
-row. Resource rows name their URI in the user prompt and the `read_resource` tool
-description lists all URIs, so the system prompt does not point at any one
-resource. `v1` and `v2` stay for run-to-run comparison. A scope-aware prompt is
-still deferred.
+The default is `v4`: it retains the screening policy, reference/guided-task
+routing, and state-index/national-baseline distinctions, but discourages generic
+resource pre-reading when a computation result already provides regulatory context.
+Public productivity selectors are canonical lowercase.
+
+V1's generic regulatory-resource instruction was removed in v2. V3 added routing
+and productivity guidance but reintroduced a regulatory-notice URI example and
+allowed pre-computation resource reads. It therefore did not fully carry forward
+the removal demonstrated by the v1/v2 comparison. V1-v3 remain unchanged for
+historical reproducibility; the 210-attempt submission used v3. V4 has offline
+loading/policy checks only: no new efficiency or correctness result is claimed.
 
 ## Shared policy and adversarial evaluation
 
