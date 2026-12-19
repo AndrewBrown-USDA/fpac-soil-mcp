@@ -251,7 +251,8 @@ Exposing a new record through a public tool is a separate decision (ADR 0008).
 - Other `sdvattribute` tables (`muaggatt`, `comonth`, `coecoclass`,
   `mucropyld`, ...) are not engine sources. `muaggatt.aws0100wta` is used only as
   a live benchmark cross-check for AWS.
-- The public `get_soil_interpretations` tool uses a separate `rule_name` +
-  `aggregation_method` interface.
+- The public `get_soil_interpretations` tool exposes `mukeys` and the fixed
+  NCCPI v3 `rule_name`; `aggregation_method` is an argument of the lower-level
+  `SDAClient.get_interpretations` method, not a public MCP argument.
 - `componentpercentcutoff`, `nullratingreplacementvalue`, and `notratedphrase`
   are recorded but not applied.

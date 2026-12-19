@@ -328,7 +328,7 @@ Four guided prompts cover general screening, corridor analysis, urban-area conte
 
 ### HTTP routes
 
-For network transports, `GET /health` reports service health and `GET /meta` reports server capabilities.
+For network transports, `GET /health` reports service health and `GET /meta` returns server metadata and citations. Discover MCP tools, resources, and prompts through the MCP protocol.
 
 ---
 

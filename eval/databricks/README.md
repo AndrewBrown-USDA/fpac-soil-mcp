@@ -213,10 +213,8 @@ and [raw output](../../planning/evidence/46.4.2-performance.json).
   treat an auth/transport failure, local test, or dry run as deployed success.
   The static `explain_fppa_screening_scope` call avoids USDA/Census availability
   dependencies; it does not establish upstream data-service health.
-- Unity Gateway MCP service access currently returns 403; Unity Gateway
-  registration and stateless Streamable HTTP are separate deferred decisions,
-  not fallback paths for this smoke. The deployed server's current stateful
-  session behavior is unchanged.
+- Local tests and dry runs do not establish deployed endpoint access; verify
+  that through the T2 smoke.
 - Scheduled serverless Lakeflow Job for recurring T1 runs.
 - Dataset expansion to 50+ rows and broader held-out coverage; scope-refusal and adversarial rows already exist in the shared corpus.
 - MLflow prompt registry and UC-backed dataset sync.
