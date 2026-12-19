@@ -10,7 +10,7 @@ uv sync
 uv run fpac-soil-mcp
 
 # Run the mocked test suite
-uv run pytest -m "not live_network"
+uv run pytest -m "not live_network and not agent_eval"
 
 # Run one test file
 uv run pytest tests\test_sda_client.py
@@ -35,33 +35,36 @@ uv run pytest -m live_network
 
 ## Find Things
 
-- `src\fpac_soil_mcp\app.py` - FastMCP factory, server assembly, and console-script entry point (`main()`).
+- `src\fpac_soil_mcp\mcp\app.py` - FastMCP factory, server assembly, and console-script entry point (`main()`).
 - `main.py` - optional root-level development entry point script.
-- `src\fpac_soil_mcp\config.py` - environment and `.env` settings.
-- `src\fpac_soil_mcp\constants.py` - regulatory notices, limitations, citations, and farmland class definitions.
-- `src\fpac_soil_mcp\models.py` - Pydantic response schemas for soil, query results, and validation.
-- `src\fpac_soil_mcp\case_models.py` - Pydantic models for FPPA case records, reviews, site assessments, and corridor alternatives.
-- `src\fpac_soil_mcp\integration_models.py` - Pydantic schemas for census geography, agricultural statistics, and integrated evaluation.
-- `src\fpac_soil_mcp\authority.py` - statutory and regulatory authority references, determination categories, and legal thresholds.
-- `src\fpac_soil_mcp\privacy.py` - data governance, section 1619 compliance, and coordinate redaction / privacy guardrails.
-- `src\fpac_soil_mcp\workflow.py` - step-by-step workflow tracking and guidance for FPPA evaluation processes.
-- `src\fpac_soil_mcp\official_sources.py` - registry and lookups for official federal dataset provenance, layers, and service endpoints.
-- `src\fpac_soil_mcp\cdl_client.py` and `cdl_models.py` - USDA NASS Cropland Data Layer client and response models.
-- `src\fpac_soil_mcp\map_contract.py` - map-layer contract and validation.
-- `src\fpac_soil_mcp\site_assessment.py` - FPPA site-assessment calculation logic.
-- `src\fpac_soil_mcp\fppa.py` and `src\fpac_soil_mcp\lesa.py` - FPPA screening and preliminary LESA scoring domain logic.
-- `src\fpac_soil_mcp\http_client.py` - base resilient HTTP client with retry logic, timeouts, and structured error handling.
-- `src\fpac_soil_mcp\sda_client.py` - USDA SDA HTTP client, validation, fixed SQL templates, retries, and response parsing.
-- `src\fpac_soil_mcp\tigerweb_client.py` - US Census Bureau TIGERweb API client for 2020 Urban Areas and County geography queries.
-- `src\fpac_soil_mcp\nass_client.py` - USDA NASS QuickStats API client for county agricultural context and cropland statistics.
-- `src\fpac_soil_mcp\geometry.py` - GeoJSON parsing, validation, WKT generation, bounding box extraction, and point sampling utilities.
-- `src\fpac_soil_mcp\polygon_analysis.py` - multi-point sampling and weighted spatial aggregation across area-of-interest polygons.
-- `src\fpac_soil_mcp\corridor_analysis.py` - linear infrastructure corridor segment sampling, buffer generation, and acreage summation.
-- `src\fpac_soil_mcp\corridor_scoring.py` - multi-criteria alternative evaluation and comparative impact ranking for linear projects.
-- `src\fpac_soil_mcp\tools\` - MCP tool implementations grouped by responsibility (`soil_lookup_tools.py`, `spatial_analysis_tools.py`, `fppa_tools.py`, `exemption_tools.py`, and `lesa_tools.py`) and centralized registration.
-- `src\fpac_soil_mcp\resources\` - MCP resource implementations (`fppa_resources.py`) and URI endpoints.
-- `src\fpac_soil_mcp\prompts\` - MCP prompt implementations (`fppa_prompts.py`) for guided workflows.
-- `src\fpac_soil_mcp\routes.py` - HTTP-only `/health` and `/meta` routes.
+- `src\fpac_soil_mcp\core\config.py` - environment and `.env` settings.
+- `src\fpac_soil_mcp\core\constants.py` - regulatory notices, limitations, citations, and farmland class definitions.
+- `src\fpac_soil_mcp\models\soil.py` - Pydantic soil-query responses, source metadata, and structured errors.
+- `src\fpac_soil_mcp\models\case.py` - FPPA case records and reviews.
+- `src\fpac_soil_mcp\models\integration.py` - census geography and agricultural-statistics schemas.
+- `src\fpac_soil_mcp\models\spatial.py` and `src\fpac_soil_mcp\models\lesa.py` - polygon/corridor responses, alternatives, productivity selectors, and Site Assessment inputs/results.
+- `src\fpac_soil_mcp\models\coverage.py` - shared soil-mapping and rating-coverage vocabularies.
+- `src\fpac_soil_mcp\core\authority.py` - statutory and regulatory authority references, determination categories, and legal thresholds.
+- `src\fpac_soil_mcp\core\privacy.py` - data governance, section 1619 compliance, and coordinate privacy guardrails.
+- `src\fpac_soil_mcp\domain\workflow.py` - workflow tracking and FPPA evaluation guidance.
+- `src\fpac_soil_mcp\domain\official_sources.py` - official dataset provenance, layer, and endpoint registry.
+- `src\fpac_soil_mcp\clients\cdl.py` and `src\fpac_soil_mcp\models\cdl.py` - USDA NASS Cropland Data Layer client and responses.
+- `src\fpac_soil_mcp\models\map.py` and `src\fpac_soil_mcp\spatial\map_builder.py` - map contract, display layers, and validation.
+- `src\fpac_soil_mcp\domain\site_assessment.py` - registry-backed FPPA Site Assessment logic.
+- `src\fpac_soil_mcp\domain\fppa.py` and `src\fpac_soil_mcp\domain\lesa.py` - FPPA screening and preliminary LESA scoring.
+- `src\fpac_soil_mcp\clients\http.py` - shared HTTP retries, timeouts, and structured errors.
+- `src\fpac_soil_mcp\clients\sda\` - SDA client (`client.py`), fixed SQL (`sql_templates.py`), and validated SDV metadata (`sdv_registry.py`).
+- `src\fpac_soil_mcp\clients\tigerweb.py` - Census 2020 Urban Areas and county queries.
+- `src\fpac_soil_mcp\clients\nass.py` - NASS QuickStats county agricultural context.
+- `src\fpac_soil_mcp\clients\farmers_market.py` - USDA Farmers Market directory client.
+- `src\fpac_soil_mcp\spatial\geometry.py` - GeoJSON validation, WKT generation, geodesic acreage, and buffering.
+- `src\fpac_soil_mcp\domain\polygon_analyzer.py` - exact clipped soil aggregation and polygon screening.
+- `src\fpac_soil_mcp\domain\corridor_analyzer.py` - corridor footprints, county partitions, acreage reconciliation, and alternative evaluation.
+- `src\fpac_soil_mcp\domain\nccpi_baseline.py` - national baseline context separate from the selected primary index.
+- `src\fpac_soil_mcp\mcp\tools\` - grouped tool implementations and centralized registration; `results.py` validates polygon requests and separates map display `_meta`.
+- `src\fpac_soil_mcp\mcp\resources\` - reference resources and URI endpoints.
+- `src\fpac_soil_mcp\mcp\prompts\` - guided FPPA prompts.
+- `src\fpac_soil_mcp\mcp\routes.py` - HTTP-only `/health` and `/meta` routes.
 - `src\fpac_soil_mcp\data\` - bundled official data registries and regional scoring references (`official_sources.v1.json`, `regional_scoring.v1.json`).
 - `eval\common\` - harness-neutral matching, dataset loader, and validation code shared by Pi and Databricks tiers.
 - `eval\contract\` - T0 offline contract tests over the in-memory FastMCP client.
@@ -93,25 +96,25 @@ uv run pytest -m live_network
 
 ### Add or Change an MCP Tool
 
-1. Implement the domain, client, or analysis behavior under `src\fpac_soil_mcp\`.
-2. Define or update response types in `models.py`, `case_models.py`, or `integration_models.py`.
-3. Add the callable and its `mcp.tool(...)` registration under `src\fpac_soil_mcp\tools\`.
-4. Export and register it through `src\fpac_soil_mcp\tools\__init__.py`; `app.create_mcp_server()` consumes the package registrar.
+1. Implement behavior in `domain\`, `clients\`, or `spatial\` under `src\fpac_soil_mcp\`.
+2. Define or update response types in the appropriate `models\` module.
+3. Add the callable under `src\fpac_soil_mcp\mcp\tools\`.
+4. Export and register it through `src\fpac_soil_mcp\mcp\tools\__init__.py`; `mcp.app.create_mcp_server()` consumes the registrar. Preserve explicit output schemas, invalid-input errors, and `_meta` map separation.
 5. Add mocked tests under `tests\`; add a `live_network` test only when the behavior requires the real service.
 6. Update `README.md`, `manifest.yaml`, and `server.json` when the public MCP surface changes.
 
 ### Add or Change Resources, Prompts, or HTTP Routes
 
-- Resources: implement under `src\fpac_soil_mcp\resources\`, then wire through `resources\__init__.py`.
-- Prompts: implement under `src\fpac_soil_mcp\prompts\`, then wire through `prompts\__init__.py`.
-- Routes: register them in `src\fpac_soil_mcp\routes.py`; verify them with a network transport, not stdio.
-- Keep all component registration centralized in `app.create_mcp_server()`.
+- Resources: implement under `src\fpac_soil_mcp\mcp\resources\`, then wire through its `__init__.py`.
+- Prompts: implement under `src\fpac_soil_mcp\mcp\prompts\`, then wire through its `__init__.py`.
+- Routes: register in `src\fpac_soil_mcp\mcp\routes.py`; verify with a network transport, not stdio.
+- Keep component registration centralized in `mcp.app.create_mcp_server()`.
 
 ### Add or Change Client or Domain Modules
 
-1. Base HTTP communication on `http_client.py` or extend domain-specific clients (`sda_client.py`, `tigerweb_client.py`, `nass_client.py`).
-2. Add domain algorithms or spatial routines in `geometry.py`, `polygon_analysis.py`, `corridor_analysis.py`, or `corridor_scoring.py`.
-3. Centralize regulatory rules and governance policies in `constants.py`, `authority.py`, and `privacy.py`.
+1. Base HTTP communication on `clients\http.py` or the dedicated `clients\` module.
+2. Add analysis in `domain\polygon_analyzer.py`, `domain\corridor_analyzer.py`, or spatial routines in `spatial\geometry.py`.
+3. Centralize regulatory rules and governance policies in `core\constants.py`, `core\authority.py`, and `core\privacy.py`.
 4. Add comprehensive mocked tests in `tests\` covering edge cases and error responses.
 
 ### Validate a Change
@@ -139,7 +142,7 @@ Run `make app-check` when changing anything under `apps\agent-fpac-soil-openai-s
 ## Infrastructure
 
 - Python: `>=3.11`; package and environment management use `uv` with `uv.lock`. Every uv project pins PyPI as its default index so lock files never record the Databricks package proxy (ADR 0013).
-- Console entry point: `fpac-soil-mcp = fpac_soil_mcp.app:main`; `main.py` is the container/development entry point.
+- Console entry point: `fpac-soil-mcp = fpac_soil_mcp.mcp.app:main`; `main.py` is the container/development entry point.
 - Default transport: `stdio`.
 - Network transports: set `MCP_TRANSPORT=sse` or `MCP_TRANSPORT=http`; default bind is `127.0.0.1:8000`. Use `make run-sse` or `make run-http`.
 - Configuration loads from environment variables and an optional repository-root `.env`; copy `.env.example` for local overrides.
@@ -149,18 +152,18 @@ Run `make app-check` when changing anything under `apps\agent-fpac-soil-openai-s
   - **USDA NASS QuickStats**: Agricultural statistics REST API for county-level farmland baseline contexts, configured by `NASS_API_KEY`.
 - HTTP routes: `/health` and `/meta` are registered on the FastMCP application for network transports.
 - Tests use mocked `httpx` transports by default. Tests marked `live_network` contact external services (USDA SDA, Census TIGERweb) and are opt-in.
-- SDA responses use `JSON+COLUMNNAME`, where the first table row contains column names; parsing is centralized in `SDAClient`.
+- SDA responses use `JSON+COLUMNNAME`, where the first table row contains column names; parsing is centralized in `clients\sda\client.py`.
 - Databricks serverless shells (for example Genie Code) restart often and wipe `/tmp`. Start every shell command that needs `node`, `npm`, `npx`, or the Databricks MCP libraries with `source databricks/bootstrap-serverless.sh` (fast no-op when installed; puts the wrappers on `PATH` and sets `FPAC_SERVERLESS_PYTHON`). Do not install Node from nodejs.org; change versions only in `databricks\serverless-environment.yaml`.
 - Databricks Apps deployment uses `app.yaml` and Streamable HTTP on `/mcp`; container defaults are defined in `Dockerfile`.
 
 ### Operational Rules
 
 - Preserve the preliminary-screening limitation in every soil-query response: this service does not produce an official FPPA determination, LESA score, Form AD-1006, or NRCS-CPA-106.
-- Keep regulatory language and citations centralized in `constants.py`; do not duplicate divergent notices in tools.
+- Keep regulatory language and citations centralized in `core\constants.py`; do not duplicate divergent notices in tools.
 - Check regulatory wording, point schedules, and citations (for example the Site Assessment bands in `data\site_assessment.v1.json`) against `docs\cfr\`, not memory or model recall. Run `make ecfr-check` before relying on the stored copies and `make ecfr` to refresh them; never edit the generated files by hand.
 - Accept only validated coordinates or numeric positive `mukey` values. Do not add user-supplied SQL passthrough.
 - Keep SDA queries in fixed templates and retain explicit errors, retry behavior, source metadata, and coverage status.
-- Enforce Section 1619 and coordinate privacy protections via `privacy.py` where agricultural producer data or sensitive locations are processed.
+- Enforce Section 1619 and coordinate privacy protections via `core\privacy.py` where agricultural producer data or sensitive locations are processed.
 - Do not make live network tests part of the default offline test path.
 - Do not commit `.env`, credentials, local virtual environments, caches, or generated bytecode.
 

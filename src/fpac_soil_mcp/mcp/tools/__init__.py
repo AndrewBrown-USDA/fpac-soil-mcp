@@ -4,7 +4,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from fpac_soil_mcp.mcp.tools.cdl_tools import analyze_cdl_context, analyze_cdl_histogram
+from fpac_soil_mcp.mcp.tools.cdl_tools import (
+    _parse_cdl_geometry,
+    analyze_cdl_context,
+    analyze_cdl_histogram,
+)
 from fpac_soil_mcp.mcp.tools.exemption_tools import check_urban_area_exemption
 from fpac_soil_mcp.mcp.tools.farmers_market_tools import search_farmers_markets
 from fpac_soil_mcp.mcp.tools.fppa_tools import (
@@ -13,7 +17,7 @@ from fpac_soil_mcp.mcp.tools.fppa_tools import (
     register_fppa_tools,
 )
 from fpac_soil_mcp.mcp.tools.lesa_tools import calculate_preliminary_lesa
-from fpac_soil_mcp.mcp.tools.results import meta_tool
+from fpac_soil_mcp.mcp.tools.results import meta_tool, validated_geometry_tool
 from fpac_soil_mcp.mcp.tools.soil_lookup_tools import (
     get_farmland_classification_by_mukey,
     get_farmland_classification_by_point,
@@ -84,7 +88,7 @@ def register_tools(mcp: FastMCP) -> None:
             "context, and generates acreage breakdowns by farmland classification."
         ),
         output_schema=PolygonFarmlandAnalysisResponse.model_json_schema(),
-    )(meta_tool(analyze_farmland_by_polygon))
+    )(meta_tool(validated_geometry_tool(analyze_farmland_by_polygon)))
     mcp.tool(
         name="calculate_preliminary_lesa",
         description=(
@@ -104,7 +108,7 @@ def register_tools(mcp: FastMCP) -> None:
             "FeatureCollection for a Polygon or MultiPolygon AOI, with support for server-side clipping and geodesic acreage."
         ),
         output_schema=SoilPolygonsResponse.model_json_schema(),
-    )(meta_tool(get_soil_polygons_by_geometry))
+    )(meta_tool(validated_geometry_tool(get_soil_polygons_by_geometry)))
     mcp.tool(
         name="check_urban_area_exemption",
         description=(
@@ -126,7 +130,7 @@ def register_tools(mcp: FastMCP) -> None:
             "MultiPolygon AOI. Results describe recent mapped land cover only and do not establish active farming "
             "or constitute an official FPPA or LESA determination."
         ),
-    )(analyze_cdl_histogram)
+    )(validated_geometry_tool(analyze_cdl_histogram, _parse_cdl_geometry))
     mcp.tool(
         name="analyze_cdl_context",
         description=(
@@ -135,7 +139,7 @@ def register_tools(mcp: FastMCP) -> None:
             "counts/shares, vintage, coverage, status, and provenance. Results are preliminary land-cover context "
             "only; they do not assign agricultural classes, farmland status, or Criterion 2 perimeter percentages."
         ),
-    )(analyze_cdl_context)
+    )(validated_geometry_tool(analyze_cdl_context, _parse_cdl_geometry))
     mcp.tool(
         name="search_farmers_markets",
         description=(

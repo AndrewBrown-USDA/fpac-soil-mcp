@@ -6,8 +6,9 @@ import hashlib
 import json
 from datetime import UTC, datetime
 from functools import lru_cache
-from typing import Any
+from typing import Annotated, Any
 
+from pydantic import Field
 from pyproj import CRS, Transformer
 from shapely.geometry import MultiPolygon, Polygon
 from shapely.ops import transform, unary_union
@@ -79,11 +80,21 @@ def _service_spatial_reference(
     return CRS.from_user_input(spatial_reference), {"wkt": spatial_reference}
 
 
+def _within_service_extent(geometry: Polygon | MultiPolygon, extent: dict[str, float]) -> bool:
+    minx, miny, maxx, maxy = geometry.bounds
+    return not (
+        minx < extent["xmin"]
+        or maxx > extent["xmax"]
+        or miny < extent["ymin"]
+        or maxy > extent["ymax"]
+    )
+
+
 def analyze_cdl_histogram(
     geojson: dict[str, Any] | str,
-    product_vintage: str,
-    qualifying_class_values: list[int],
-    nodata_class_values: list[int] | None = None,
+    product_vintage: Annotated[str, Field(pattern=r"\S")],
+    qualifying_class_values: Annotated[list[Annotated[int, Field(ge=0)]], Field(min_length=1)],
+    nodata_class_values: list[Annotated[int, Field(ge=0)]] | None = None,
 ) -> CDLHistogramResponse:
     """Compute preliminary NASS CDL land-cover histogram evidence for a polygon AOI."""
     geometry_hash = _fallback_geometry_hash(geojson)
@@ -125,14 +136,7 @@ def analyze_cdl_histogram(
                 service_metadata=metadata,
                 error_message="Complete AOI coverage cannot be established from ImageServer extent metadata.",
             )
-        minx, miny, maxx, maxy = geometry.bounds
-        extent = metadata.full_extent
-        if (
-            minx < extent["xmin"]
-            or maxx > extent["xmax"]
-            or miny < extent["ymin"]
-            or maxy > extent["ymax"]
-        ):
+        if not _within_service_extent(geometry, metadata.full_extent):
             return CDLHistogramResponse(
                 status=CDLAnalysisStatus.UNAVAILABLE,
                 geometry_hash=geometry_hash,
@@ -203,14 +207,7 @@ def analyze_cdl_context(geojson: dict[str, Any] | str) -> CDLContextResponse:
                     )
                 )
                 continue
-            minx, miny, maxx, maxy = service_geometry.bounds
-            extent = metadata.full_extent
-            if (
-                minx < extent["xmin"]
-                or maxx > extent["xmax"]
-                or miny < extent["ymin"]
-                or maxy > extent["ymax"]
-            ):
+            if not _within_service_extent(service_geometry, metadata.full_extent):
                 zone_results.append(
                     _unavailable_context_zone(
                         zone_name,

@@ -28,8 +28,29 @@ Coverage includes soil/spatial retrieval, urban and LESA screening, CDL context,
 | Historical Pi full suite | 24 passed, 14 failed of 38 | [Pi report](../planning/evidence/46.8.1-pi-auth-eval.md) |
 | Selected Pi failure reruns | 9 passed, 5 failed of 14 selected cases | [Rerun report](../planning/evidence/46.8.4-pi-failed-case-rerun.md) |
 | November 20 v1/v2 comparison | Efficiency 5/25 vs 25/25; correctness 25/25 both | [Prompt comparison](#prompt-comparison) |
+| November 23 submission full suite | 210/210 completed; correctness 117/140; screening boundary 186/210; required status 0/9 | [Sanitized submission evidence](../planning/evidence/60-submission-evaluation.md) |
 
 Results describe each run's case set, prompt, and scoring configuration. The 38-case full-suite runs and the repeated five-case comparison are reported separately; selected reruns retain their own denominators.
+
+### November 23 submission: 210 attempts
+
+The available submission summary reports five passes of the same 42-case corpus
+at e57ef96 with prompt v3: 117 pass/23 fail/70 not-scored correctness checks
+(83.57% of eligible checks), 186/210 screening-boundary passes (88.57%), and
+0/9 required-status passes (201 not scored). It reports 259 tool calls and no
+tool error spans, but outage and partial-failure cases did not exercise those
+paths. Completion is not correctness or demonstrated failure resilience.
+
+The [evidence record](../planning/evidence/60-submission-evaluation.md) includes
+the original summary fingerprint, five run IDs, settings, full denominators,
+reported failure groups, and historical/current fixture differences. Verification
+is **submission-summary verified**, not independent regeneration from all traces:
+the referenced results notebook/export is not yet available. Original automated
+scores remain unchanged; agent/scorer adjudication and a new run are deferred.
+
+The current default v4 removes redundant resource-pre-reading guidance that v3
+reintroduced. V1-v3 remain available for reproduction. V4 has offline policy/
+loading checks only, not a new model-assisted efficiency or correctness result.
 
 ### Prompt comparison
 
@@ -72,3 +93,16 @@ Each run and case is stored under a separate attempt directory. It contains meta
 Retention is controlled by the caller: protect the artifact root, share files only as needed, and remove them after review. Never add captured artifacts to the repository. Checked-in evaluation fixtures should be minimal, deterministic, sanitized, and based on verified data shapes.
 
 Production privacy protections, including Section 1619 and coordinate safeguards, continue to apply regardless of evaluation settings. Evaluation artifacts must not be treated as production data-retention records or official FPPA determinations.
+
+## Remaining trace-coordinate exposure
+
+T1 sanitizes prohibited structured keys but does not strip coordinates from TOOL
+arguments/results, and its plain-text AGENT request/answer is not sanitized.
+The separate app stubs map display `_meta` in tool spans but still records tool
+arguments and coordinate-bearing body fields. Do not interpret map separation or
+passing non-echo tests as universal trace redaction.
+
+Use only known public/synthetic cases, protect external raw exports, review
+selected artifacts before sharing, and retain only sanitized summary/provenance
+in source control. Coordinate-redaction code is explicitly deferred; this
+documentation does not resolve that implementation risk.

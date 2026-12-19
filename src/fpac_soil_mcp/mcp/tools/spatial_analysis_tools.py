@@ -15,9 +15,9 @@ from fpac_soil_mcp.domain.lesa import (
 )
 from fpac_soil_mcp.domain.polygon_analyzer import PolygonAnalyzer
 from fpac_soil_mcp.models.lesa import (
-    SUPPORTED_INDEX_MSG,
-    VALIDATED_PRODUCTIVITY_INDEXES,
+    PublicProductivityIndex,
     SiteAssessmentInputs,
+    validate_public_productivity_index,
 )
 from fpac_soil_mcp.models.spatial import (
     CorridorAlternativeInput,
@@ -35,7 +35,7 @@ IncludeMap = Annotated[bool, Field(description=INCLUDE_MAP_DESCRIPTION)]
 
 def analyze_farmland_by_polygon(
     geojson: dict | str,
-    productivity_index: str = "nccpi",
+    productivity_index: PublicProductivityIndex = "nccpi",
     max_county_rating_override: Annotated[
         float | None, Field(default=None, gt=0, allow_inf_nan=False)
     ] = None,
@@ -62,11 +62,8 @@ def analyze_farmland_by_polygon(
     Returns:
         PolygonFarmlandAnalysisResponse with farmland acreage summaries, urban screening, and provenance.
     """
+    validate_public_productivity_index(productivity_index)
     normalized_productivity_index = _normalize_productivity_index(productivity_index)
-    if normalized_productivity_index not in VALIDATED_PRODUCTIVITY_INDEXES:
-        raise ValueError(
-            f"Unsupported productivity index type '{productivity_index}'. {SUPPORTED_INDEX_MSG}"
-        )
     analyzer = PolygonAnalyzer()
     return analyzer.analyze_polygon(
         geojson,
@@ -83,7 +80,7 @@ def analyze_corridor_fppa(
     indirect_geometry: dict | str | None = None,
     alternatives: list[CorridorAlternativeInput] | None = None,
     site_assessment_inputs: SiteAssessmentInputs | None = None,
-    productivity_index: str = "nccpi",
+    productivity_index: PublicProductivityIndex = "nccpi",
     max_county_rating_override: Annotated[
         float | None, Field(default=None, gt=0, allow_inf_nan=False)
     ] = None,
@@ -120,11 +117,8 @@ def analyze_corridor_fppa(
         CorridorToolResponse: the corridor analysis plus ``lesa_evaluation`` when
         site assessment inputs are given (otherwise null).
     """
+    validate_public_productivity_index(productivity_index)
     normalized_productivity_index = _normalize_productivity_index(productivity_index)
-    if normalized_productivity_index not in VALIDATED_PRODUCTIVITY_INDEXES:
-        raise ValueError(
-            f"Unsupported productivity index type '{productivity_index}'. {SUPPORTED_INDEX_MSG}"
-        )
     analyzer = CorridorAnalyzer()
     corridor_kwargs: dict[str, Any] = {
         "centerline_input": centerline,

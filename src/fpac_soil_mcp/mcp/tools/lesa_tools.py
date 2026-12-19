@@ -30,12 +30,12 @@ from fpac_soil_mcp.models.coverage import (
     RatingCoverage,
 )
 from fpac_soil_mcp.models.lesa import (
-    SUPPORTED_INDEX_MSG,
-    VALIDATED_PRODUCTIVITY_INDEXES,
     LandEvaluationSummary,
     PreliminaryLESAResponse,
+    PublicProductivityIndex,
     SiteAssessmentInputs,
     SiteAssessmentSummary,
+    validate_public_productivity_index,
 )
 from fpac_soil_mcp.spatial.geometry import (
     GeometryValidationError,
@@ -278,7 +278,7 @@ def calculate_preliminary_lesa(
     project_name: Annotated[str, Field(min_length=1, max_length=200)],
     geometry: dict[str, Any] | str,
     project_type: Literal["site", "corridor"] = "site",
-    productivity_index: str = "nccpi",
+    productivity_index: PublicProductivityIndex = "nccpi",
     max_county_rating_override: Annotated[float | None, Field(gt=0, allow_inf_nan=False)] = None,
     site_assessment_inputs: SiteAssessmentInputs | None = None,
     corridor_buffer_distance: Annotated[float, Field(gt=0, allow_inf_nan=False)] = 100.0,
@@ -299,7 +299,8 @@ def calculate_preliminary_lesa(
             LineString or MultiLineString for corridor).
         project_type: Project geometry type ('site' requires polygon geometry for Form AD-1006;
             'corridor' requires LineString or MultiLineString geometry for Form NRCS-CPA-106).
-        productivity_index: Soil productivity index type ('nccpi'). Default is 'nccpi'.
+        productivity_index: Canonical lowercase selector ('nccpi', 'csr2', 'cpi',
+            or 'storie'). Default is 'nccpi'.
         max_county_rating_override: Optional user-supplied maximum county rating benchmark.
         site_assessment_inputs: Optional dictionary of Part VI Site Assessment parameters:
             - 'criteria_facts': dict mapping criterion numbers to registry-defined values
@@ -313,6 +314,7 @@ def calculate_preliminary_lesa(
         PreliminaryLESAResponse containing Land Evaluation summary, Site Assessment criteria breakdown,
         total LESA score (0-260) when evaluable, threshold indicator, and regulatory citations.
     """
+    validate_public_productivity_index(productivity_index)
     analysis_geometry: dict[str, Any] | str = geometry
     validated_sa_inputs = (
         SiteAssessmentInputs.model_validate(site_assessment_inputs)
@@ -322,10 +324,6 @@ def calculate_preliminary_lesa(
     sa_inputs = validated_sa_inputs.model_dump(mode="python", exclude_none=True)
     norm_project_type = project_type
     normalized_productivity_index = _normalize_productivity_index(productivity_index)
-    if normalized_productivity_index not in VALIDATED_PRODUCTIVITY_INDEXES:
-        raise ValueError(
-            f"Unsupported productivity index type '{productivity_index}'. {SUPPORTED_INDEX_MSG}"
-        )
     if isinstance(geometry, (LineString, MultiLineString)):
         parsed_geometry = geometry
     elif isinstance(geometry, str) and geometry.strip().upper().startswith(

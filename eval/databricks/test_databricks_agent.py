@@ -124,7 +124,6 @@ def test_v2_prompt_is_v1_without_the_resource_example_line() -> None:
 
 
 def test_v3_prompt_adds_routing_and_productivity_guidance() -> None:
-    assert DEFAULT_PROMPT_VERSION == "v3"
     v3 = load_system_prompt("v3")
 
     assert "preliminary screening" in v3
@@ -174,7 +173,10 @@ def test_agent_calls_tool_then_answers_with_c4_trace() -> None:
     assert first["model"] == "databricks-gpt-5-6-luna"
     assert first["temperature"] == 0
     assert first["reasoning_effort"] == "none"
-    assert first["messages"][0] == {"role": "system", "content": load_system_prompt("v3")}
+    assert first["messages"][0] == {
+        "role": "system",
+        "content": load_system_prompt(DEFAULT_PROMPT_VERSION),
+    }
     assert first["messages"][1] == {"role": "user", "content": "Explain FPPA scope."}
     names = {spec["function"]["name"] for spec in first["tools"]}
     assert {

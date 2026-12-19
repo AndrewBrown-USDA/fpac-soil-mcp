@@ -114,7 +114,7 @@ The shared adversarial corpus and browser's deterministic MCP cases are in
 assertions check configured expected status/behavior and response evidence;
 they do not assess model judgment or establish production readiness. The
 versioned cross-surface prompt policy and its limits are summarized in the
-[repository evaluation overview](../../README.md#prompt-policy-and-adversarial-cases).
+[Databricks evaluation policy](../databricks/README.md#shared-policy-and-adversarial-evaluation).
 See [Orchestration 46 state](../../planning/STATE_46.md) for the scorer gate
 results and limitations.
 

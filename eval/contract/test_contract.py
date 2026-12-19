@@ -347,6 +347,122 @@ async def test_every_tool_exposes_an_input_schema() -> None:
         assert isinstance(tool.input_schema, dict) and tool.input_schema, tool.name
 
 
+async def test_productivity_selectors_publish_exact_lowercase_enum() -> None:
+    async with fastmcp.Client(create_mcp_server()) as client:
+        tools = await client.list_tools()
+    selectors = {
+        tool.name: tool.input_schema["properties"]["productivity_index"]
+        for tool in tools
+        if "productivity_index" in tool.input_schema["properties"]
+    }
+    assert set(selectors) == {
+        "analyze_farmland_by_polygon",
+        "analyze_corridor_fppa",
+        "calculate_preliminary_lesa",
+    }
+    for selector in selectors.values():
+        assert selector["enum"] == ["nccpi", "csr2", "cpi", "storie"]
+        assert selector["default"] == "nccpi"
+
+
+@pytest.mark.parametrize("index", ["NCCPI", "CSR2", "corn", " nccpi ", "unsupported"])
+@pytest.mark.parametrize(
+    ("tool", "arguments"),
+    [
+        ("analyze_farmland_by_polygon", {"geojson": {}}),
+        ("analyze_corridor_fppa", {"centerline": {}, "buffer_distance": 10}),
+        ("calculate_preliminary_lesa", {"project_name": "Synthetic", "geometry": {}}),
+    ],
+)
+async def test_noncanonical_selectors_fail_before_tool_execution(
+    index: str, tool: str, arguments: dict[str, Any]
+) -> None:
+    with (
+        patch("fpac_soil_mcp.mcp.tools.spatial_analysis_tools.PolygonAnalyzer") as polygon,
+        patch("fpac_soil_mcp.mcp.tools.spatial_analysis_tools.CorridorAnalyzer") as corridor,
+        patch("fpac_soil_mcp.mcp.tools.lesa_tools.PolygonAnalyzer") as lesa,
+    ):
+        async with fastmcp.Client(create_mcp_server()) as client:
+            result = await client.call_tool(
+                tool, {**arguments, "productivity_index": index}, raise_on_error=False
+            )
+    assert result.is_error
+    polygon.assert_not_called()
+    corridor.assert_not_called()
+    lesa.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("tool_name", "arguments"),
+    [
+        ("analyze_farmland_by_polygon", {}),
+        ("get_soil_polygons_by_geometry", {}),
+        ("analyze_cdl_context", {}),
+        (
+            "analyze_cdl_histogram",
+            {"product_vintage": "2025", "qualifying_class_values": [1]},
+        ),
+    ],
+)
+@pytest.mark.parametrize(
+    "geometry",
+    [
+        {"type": "Point", "coordinates": [0, 0]},
+        {"type": "Polygon", "coordinates": []},
+        "not GeoJSON",
+    ],
+)
+async def test_invalid_polygon_requests_are_mcp_errors_before_upstream_calls(
+    tool_name: str, arguments: dict[str, Any], geometry: Any
+) -> None:
+    with (
+        patch("fpac_soil_mcp.mcp.tools.spatial_analysis_tools.PolygonAnalyzer") as analyzer,
+        patch("fpac_soil_mcp.mcp.tools.soil_lookup_tools.SDAClient") as sda,
+        patch("fpac_soil_mcp.mcp.tools.cdl_tools._get_cdl_client") as cdl,
+    ):
+        async with fastmcp.Client(create_mcp_server()) as client:
+            result = await client.call_tool(
+                tool_name, {**arguments, "geojson": geometry}, raise_on_error=False
+            )
+
+    assert result.is_error
+    assert result.structured_content is None
+    analyzer.assert_not_called()
+    sda.assert_not_called()
+    cdl.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "invalid_arguments",
+    [
+        {"product_vintage": ""},
+        {"product_vintage": "   "},
+        {"qualifying_class_values": []},
+        {"qualifying_class_values": [-1]},
+        {"nodata_class_values": [-1]},
+    ],
+)
+async def test_invalid_cdl_histogram_parameters_fail_before_upstream_calls(
+    invalid_arguments: dict[str, Any],
+) -> None:
+    arguments = {
+        "geojson": {
+            "type": "Polygon",
+            "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 0]]],
+        },
+        "product_vintage": "2025",
+        "qualifying_class_values": [1],
+        **invalid_arguments,
+    }
+    with patch("fpac_soil_mcp.mcp.tools.cdl_tools._get_cdl_client") as cdl:
+        async with fastmcp.Client(create_mcp_server()) as client:
+            result = await client.call_tool(
+                "analyze_cdl_histogram", arguments, raise_on_error=False
+            )
+    assert result.is_error
+    cdl.assert_not_called()
+
+
 async def test_public_tool_metadata_is_complete_and_action_oriented() -> None:
     expected = {
         "analyze_cdl_histogram",
