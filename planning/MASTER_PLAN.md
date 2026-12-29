@@ -4,7 +4,7 @@
 
 `fpac-soil-mcp` is a Model Context Protocol (MCP) server for Farmland Protection Policy Act (FPPA) screening. It connects assistants to USDA Natural Resources Conservation Service (NRCS) Soil Data Access (SDA) and other public-facing APIs.
 
-The current server provides preliminary soil and farmland screening, polygon and corridor analysis, candidate LESA calculations, corridor-alternative comparisons, and map results. Broader case and site-alternatives workflows, draft form generation, clearance letters, and annual CPA-2 reporting remain roadmap goals and are not part of the current server surface.
+The current server provides preliminary soil and farmland screening, polygon and corridor analysis, candidate LESA calculations, corridor-alternative comparisons, map results, and caller-mapped population of watermarked draft PDFs. Broader case and site-alternatives workflows, standard-template form packages, clearance letters, and annual CPA-2 reporting remain roadmap goals and are not part of the current server surface.
 
 The server uses public data to produce preliminary screening estimates. It does not issue official NRCS land determinations or sign formal agency documents.
 
@@ -32,7 +32,7 @@ The longer-term roadmap aims to give MCP clients the capabilities below. These a
 8. Perform automated Decennial Urban Area spatial screening via US Census Bureau TIGERweb REST endpoints.
 9. Calculate candidate Land Evaluation (LE) relative ratings normalized by county baselines, supporting state-specific productivity indexes (CSR2, CPI, Storie Index).
 10. Calculate preliminary Site Assessment (SA) scores implementing 7 CFR § 658.5(c) corridor scoring rules.
-11. Populate watermarked draft Form AD-1006 (parcels) and Form NRCS-CPA-106 (corridors) using standard document template placeholder tags.
+11. Populate watermarked draft Form AD-1006 (parcels) and Form NRCS-CPA-106 (corridors), starting with caller-supplied fillable AcroForm PDFs and explicit field mappings, then progressing to versioned standard templates and canonical placeholder tags.
 12. Generate watermarked, non-official draft FPPA clearance and exemption letters from screening evidence; do not make legal exemption determinations.
 13. Compare project design alternatives (Alternatives B, C, and D) side-by-side with strict analytical neutrality.
 14. Track request lifecycle, claimed exemptions, and calculation audits in an ACID-compliant local SQLite case store.
@@ -60,7 +60,7 @@ The server does not:
 
 ## 2. Target Architecture
 
-The diagram below includes planned components as well as current services. The case store, form and letter generator, and CPA-2 reporting engine are not implemented in the current server. For the implemented component boundaries and request flow, see the [Architecture Guide](../docs/architecture.md).
+The diagram below includes planned components as well as current services. A stateless `populate_draft_form` tool is implemented: the caller supplies an unsigned fillable AcroForm PDF, metadata, explicit PDF field mappings, and optionally a matching preliminary LESA result; the tool returns a watermarked PDF. It does not retrieve standard templates, persist cases, or create official forms. The case store, full standard-template form and letter generator, and CPA-2 reporting engine remain unimplemented. For the implemented component boundaries and request flow, see the [Architecture Guide](../docs/architecture.md).
 
 ```mermaid
 flowchart LR
@@ -75,7 +75,7 @@ flowchart LR
         T --> COR["Multi-County Corridor Engine"]
         T --> LESA["Preliminary LE-SA Workbench"]
         T --> ALT["Alternatives Comparison"]
-        T --> DOC["Draft Form & Letter Generator"]
+        T --> DOC["Draft PDF Population (current) / Standard Templates & Letters (planned)"]
         T --> CPA2["CPA-2 Annual Reporting Engine"]
 
         PT --> SDA[("USDA NRCS SDA REST API\nLive Soil Map Units & NCCPI")]
@@ -92,7 +92,7 @@ flowchart LR
         NASS --> DB
         LESA --> DB
         ALT --> DB
-        DOC --> DB
+        DOC -. planned case persistence .-> DB
         CPA2 --> DB
     end
 
@@ -302,17 +302,19 @@ complete; the remaining map work is listed in
 
 ---
 
-### Phase 5: Project Alternatives & Draft Form Generation (broader workflow planned)
+### Phase 5: Project Alternatives & Draft Form Generation (limited draft-PDF capability delivered; broader workflow planned)
 
 **Goal**: Expand project-alternative workflows beyond the current corridor comparison, populate watermarked draft Form AD-1006 and Form NRCS-CPA-106 documents using canonical placeholder tags, and generate standard FPPA clearance letters.
 
-**Status**: `analyze_corridor_fppa` accepts user-supplied corridor alternatives and returns comparative screening results. Broader site/project alternative workflows, document generation, and clearance letters remain roadmap work; the current server does not generate forms or letters.
+**Status**: `analyze_corridor_fppa` accepts user-supplied corridor alternatives and returns comparative screening results. The server also exposes `populate_draft_form`, which fills caller-supplied unsigned AcroForm PDFs for AD-1006 or NRCS-CPA-106 using explicit semantic-key-to-field mappings, project metadata, and optionally a matching preliminary LESA result. It leaves unavailable mapped values blank, rejects unsupported/protected fields, and returns a watermarked PDF as base64. This is a review-only population utility, not standard-form ingestion or official form completion. Broader site/project alternatives, versioned template support, clearance letters, and evidence packages remain roadmap work.
 
 **Scope & Deliverables** (referencing `planning/RESEARCH_ARCGIS_TOOLBOX_CROSSWALK.md`):
 1. **Expanded Multi-Alternative Design Slot Mapping**:
    - Extend beyond current corridor comparisons to support broader site/project cases with up to 3 named alternatives (Site/Corridor Alternatives B, C, and D) across soil types, farmland classes, converted acreages, relative LE values, and preliminary SA scores.
    - Maintain decision-support neutrality: report comparable metrics without endorsing or selecting a preferred alternative.
 2. **Standard Document Templating & Tag Substitution Engine**:
+   - Delivered limited first step: `populate_draft_form` fills caller-provided AcroForm PDFs with an explicit `field_map`; it does not fetch or bundle agency forms, discover canonical tags, or populate values directly from screening tool runs.
+   - Build on that seam with versioned, reviewed standard form templates and stable canonical tags, mapping them to the existing semantic fields without duplicating document logic in each screening tool. Define template revision, field-map ownership, input provenance, and behavior for unsupported or changed fields.
    - Ingest and populate standard NRCS document templates matching state office practices (`FormDocument` tag-matching schema):
      - **Administrative & Project Metadata**: `{Project Name}`, `{Agency}`, `{Type of Project}`, `{County}`, `{State}`, `{Date Received}`, `{Date of Evaluation}`, `{Reviewer}`.
      - **County Agricultural Baselines**: `{Acres Irrigated}`, `{Average Farm Size}`, `{County Major Crops}`, `{Farmable Acres}`, `{Farmable Acres Percent}`, `{County Prime Farmland Acres}`, `{County Prime Farmland Percent}`.
@@ -328,10 +330,12 @@ complete; the remaining map work is listed in
        - **No Farmland Subject to FPPA**: When all intersected soils are classified as "Not prime farmland".
        - **Minimal Surface Disturbance**: Exemption for linear subsurface installations or existing rights-of-way that do not irreversibly convert agricultural soils.
 4. **Exportable Evidence Packages & Non-Binding Watermarking**:
+   - Delivered limited first step: return a watermarked PDF and `filled_fields` / `missing_values` for a caller-supplied template; no template source/version registry, saved calculation provenance, or multi-file package is produced.
    - Emit comprehensive JSON bundles, summary CSV tables, and render watermarked draft `.docx`/`.pdf` documents labeled *"PRELIMINARY SCREENING - NOT AN OFFICIAL NRCS DETERMINATION"*.
    - Include missing-information lists highlighting required human inputs for incomplete Part VI criteria.
 
 **Exit Criteria**:
+- Current draft-PDF capability: both form types accept only supported caller-supplied unsigned AcroForm templates; matching preliminary LESA values are populated, unavailable values remain blank, protected fields are not filled, and each output is watermarked. The direct MCP contract and focused offline tests cover these behaviors.
 - Draft AD-1006 (parcels) and CPA-106 (corridors) documents render all template tags cleanly without unreplaced placeholders.
 - Broader site/project alternative comparison tables correctly populate Slots B, C, and D from saved calculation runs; corridor-alternative comparisons remain available through `analyze_corridor_fppa`.
 - Clearance letter generator produces legally cited exemption statements for all supported statutory exemption categories.
@@ -473,6 +477,7 @@ Tracks run alongside the server phases and depend on the server's public MCP sur
   - Proposed: decide stateless versus stateful Streamable HTTP ("Missing session ID" risk).
   - Proposed: register the server as a Unity Gateway MCP service.
   - Proposed: add a uv Dependabot entry.
+  - Proposed: verify deployed MCP transport request/response size limits and latency for the 10 MiB template cap and base64 PDF output before enabling form upload/download in clients; document data handling and retention for templates and generated files.
 - **Exit criteria:** `/health` is healthy after each `main` deploy; every client service principal has a documented `CAN_USE` grant on `mcp-fpac-soil`.
 - **Open decisions:** stateless Streamable HTTP; Unity Gateway MCP service registration.
 - **Source:** [Tracks research, 4.1](RESEARCH_EVAL_AGENT_WORKBENCH_TRACKS.md#41-track-d-deployment--platform).
@@ -489,6 +494,7 @@ Tracks run alongside the server phases and depend on the server's public MCP sur
   - Proposed: expand ground truth with domain-owner sign-off.
   - Proposed: a committed docs consistency checker ([Plan 37](EXECUTION_PLAN_37.md) D9).
   - Deferred: define whether and how CDL can support automatic Criterion 2 scoring. Criterion 2 points can be supplied as analyst-proposed inputs with a rationale; the server does not derive them automatically from CDL.
+  - Proposed: add shared evaluation-corpus cases for draft-form calls, both form types, unavailable and incomplete values, protected/unsupported templates, watermark preservation, and agent claims that distinguish a review draft from an official form.
 - **Exit criteria:** T0 contract tests and the deterministic workbench suite gate CI; T1 runs record non-null MLflow scores for every ground-truth case; T2 reproduces the applicable T1 cases through deployed `/mcp` and records transport-specific deviations.
 - **Open decisions:** T2 authentication is reopened (D14): the Databricks Apps proxy rejects the notebook-runtime token, so the D13 run-as path needs an OAuth M2M token for a dedicated service principal, which means a stored OAuth secret. An agent-app evaluation against `/invocations` belongs to Track A and is not T2.
 - **Source:** [Tracks research, 4.2](RESEARCH_EVAL_AGENT_WORKBENCH_TRACKS.md#42-track-e-evaluation).
@@ -497,7 +503,7 @@ Tracks run alongside the server phases and depend on the server's public MCP sur
 ### Track A: Agent App
 
 - **Goal:** Give USDA staff a chat interface in Databricks that answers only from MCP tool output and keeps the preliminary-screening boundary ([ADR 0003](../docs/decisions/0003-preliminary-screening-authority-boundary.md)).
-- **Status:** `apps/agent-fpac-soil-openai-sdk/` is a separate MCP client project that calls deployed `/mcp`, with its model routed through model gateway. The vendored chat UI supports polygon AOIs and a separate corridor workflow, map-based and chat-based screening, tool-result maps, and fixed context overlays. The AOI and corridor are ephemeral per-chat contexts ([ADR 0016](../docs/decisions/0016-out-of-band-aoi-screening-handoff.md)). CDL summaries and overlays are context only and do not automatically score Criterion 2. Orchestration 46's benchmark was a manifest-only dry run; it did not measure deployed service performance or produce model-assisted results.
+- **Status:** `apps/agent-fpac-soil-openai-sdk/` is a separate MCP client project that calls deployed `/mcp`, with its model routed through model gateway. The vendored chat UI supports polygon AOIs and a separate corridor workflow, map-based and chat-based screening, tool-result maps, and fixed context overlays. The AOI and corridor are ephemeral per-chat contexts ([ADR 0016](../docs/decisions/0016-out-of-band-aoi-screening-handoff.md)). The draft-form MCP tool is available on the server surface, but the chat UI has no form-specific template/mapping workflow and renders generic tool output as JSON rather than a downloadable PDF. CDL summaries and overlays are context only and do not automatically score Criterion 2. Orchestration 46's benchmark was a manifest-only dry run; it did not measure deployed service performance or produce model-assisted results.
 - **Delivered:** Plans 35, [40](EXECUTION_PLAN_40.md), [41](EXECUTION_PLAN_41.md), [42](EXECUTION_PLAN_42.md), [44](EXECUTION_PLAN_44.md), 51, 53-56, and 59 (map contract, Site Assessment interview, CDL context, and agent-app map workflows); [ADR 0012](../docs/decisions/0012-databricks-agent-app-as-separate-mcp-client.md) and its 2026-10-23 amendment, [ADR 0015](../docs/decisions/0015-vendored-agent-app-frontend.md), [ADR 0016](../docs/decisions/0016-out-of-band-aoi-screening-handoff.md), and [ADR 0017](../docs/decisions/0017-server-map-result-contract.md).
 - **Backlog:**
   - Delivered: M0, vendor and pin the chat UI (ADR 0015).
@@ -520,6 +526,7 @@ Tracks run alongside the server phases and depend on the server's public MCP sur
   - Delivered: the system and FPPA prompts prohibit siting or alternative recommendations; compare only alternatives supplied by the user ([guided LESA notes](RESEARCH_GUIDED_LESA_SITE_ASSESSMENT.md), finding 12; [Plan 46](EXECUTION_PLAN_46.md)).
   - Proposed: a separate agent-app evaluation against `/invocations` (not MCP T2).
   - Proposed: per-user attribution (service principal auth does not identify the requesting user).
+  - Proposed: add a review-only draft-form flow that carries a user-supplied template and verified project/LESA inputs through the MCP call, presents missing fields and the preliminary limitation, and returns the generated PDF as a downloadable artifact instead of exposing base64 JSON. Keep it separate from map-only screening and do not infer missing values or claim official completion.
 - **Exit criteria:** DISC-01, POINT-01, and LESA-01 are answered in the chat UI with an fpac tool call in the trace, the server-provided `regulatory_notice` rendered, and a response within 180 s; map phases meet the M2 and M4 exit criteria in the map research, section 10.
 - **Open decisions:** map research section 11 items 2 and 3: user-supplied basemap URLs in production and backend Tier 3 formats in the first release. Items 1 (owned template copy, ADR 0015) and 4 (session-only AOI, ADR 0016; opt-in history in the backlog) are decided; M3-M5 are delivered.
 - **Source:** [Tracks research, 4.3](RESEARCH_EVAL_AGENT_WORKBENCH_TRACKS.md#43-track-a-agent-app); [map research, sections 10](RESEARCH_MAP_WIDGET_AGENT_APP.md#10-suggested-phasing-for-the-master-plan) and [11](RESEARCH_MAP_WIDGET_AGENT_APP.md#11-open-decisions-for-the-user).
@@ -534,6 +541,7 @@ Tracks run alongside the server phases and depend on the server's public MCP sur
   - Proposed: keyboard and ARIA accessibility (deferred by Plan 36).
   - Proposed: keyword-scoring parity with `eval/common/matching.py`.
   - Proposed (optional): a map tab; not a Phase 8 dependency.
+  - Proposed: add a file-based draft-form test path (select or paste a caller-supplied template, inspect mappings and missing values, download the returned PDF) while retaining the workbench's developer/admin-only role.
 - **Exit criteria:** `npm test` and the smoke test pass in CI; a hosted deployment, if approved, passes a security review of the command-override and auth model.
 - **Open decisions:** relocate the folder if hosted; whether WKT/GeoJSON upload becomes explicitly planned code shared with the agent-app map.
 - **Source:** [Tracks research, 4.4](RESEARCH_EVAL_AGENT_WORKBENCH_TRACKS.md#44-track-w-workbench).
@@ -589,7 +597,7 @@ The hackathon submission is complete when:
 1. Server runs via stdio, sse, and http using standard project scripts.
 2. MCP clients can execute point, parcel, corridor, and reporting workflows.
 3. Geometry calculations match official soil data within 0.1% tolerance.
-4. Draft AD-1006 and CPA-106 packages generate with full provenance.
+4. Draft AD-1006 and CPA-106 packages generate with full provenance through supported, versioned templates; the caller-mapped PDF population tool remains a preliminary review aid and does not by itself satisfy this package criterion.
 5. All estimates carry clear non-official preliminary notices.
 6. System rejects adversarial attempts to sign forms or bypass review gates.
 7. Gold-set evaluation passes with 100% completion.

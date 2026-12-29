@@ -314,7 +314,7 @@ def _gold_scenario(case_id: str) -> dict[str, Any]:
 
 
 def test_manifest_parser_reads_expected_counts(manifest: dict[str, set[str]]) -> None:
-    assert len(manifest["tools"]) == 13
+    assert len(manifest["tools"]) == 14
     assert len(manifest["resources"]) == 4
     assert len(manifest["prompts"]) == 4
 
@@ -465,6 +465,7 @@ async def test_invalid_cdl_histogram_parameters_fail_before_upstream_calls(
 
 async def test_public_tool_metadata_is_complete_and_action_oriented() -> None:
     expected = {
+        "populate_draft_form",
         "analyze_cdl_histogram",
         "analyze_cdl_context",
         "get_farmland_classification_by_point",
@@ -480,6 +481,7 @@ async def test_public_tool_metadata_is_complete_and_action_oriented() -> None:
         "search_farmers_markets",
     }
     action_starts = (
+        "populate",
         "query",
         "execute",
         "calculate",

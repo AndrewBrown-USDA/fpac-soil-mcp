@@ -35,6 +35,7 @@ class TestServerInitialization:
         "analyze_corridor_fppa",
         "explain_fppa_screening_scope",
         "list_farmland_classes",
+        "populate_draft_form",
     }
     EXPECTED_RESOURCES: ClassVar[set[str]] = {
         "fppa://regulatory-notice",
@@ -60,7 +61,7 @@ class TestServerInitialization:
         tools = await server.list_tools()
         tool_names = [t.name for t in tools]
         assert set(tool_names) == self.EXPECTED_TOOLS
-        assert len(tool_names) == 13
+        assert len(tool_names) == 14
 
     @pytest.mark.asyncio
     async def test_spatial_tools_do_not_publish_include_nccpi(self) -> None:
@@ -141,8 +142,8 @@ class TestServerInitialization:
         )
         published_tools = {tool["name"]: tool["description"] for tool in metadata["tools"]}
 
-        assert len(manifest_tools) == 13
-        assert len(published_tools) == 13
+        assert len(manifest_tools) == 14
+        assert len(published_tools) == 14
         assert set(published_tools) == set(manifest_tools)
         assert published_tools == manifest_tools
 

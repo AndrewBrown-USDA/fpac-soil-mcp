@@ -136,6 +136,10 @@ See the [tool usage guide](docs/tool-usage.md) for argument examples and result 
 > **IMPORTANT LIMITATION**:
 > Results are preliminary screening information, not an official FPPA determination. The server can calculate candidate Land Evaluation and Site Assessment scores from available data and supplied inputs, but does not issue official scores, complete Form AD-1006 or NRCS-CPA-106, or replace review by USDA NRCS. Contact the appropriate USDA NRCS office for formal review.
 
+The `populate_draft_form` tool can fill a **caller-supplied fillable AcroForm PDF** for either AD-1006 (site projects) or NRCS-CPA-106 (linear projects such as pipelines and highways). Supply `form_type`, the PDF as `template_base64`, project `metadata`, and a `field_map` from semantic keys to the PDF's actual text-field names. Optional `lesa` must be a matching `PreliminaryLESAResponse` from `calculate_preliminary_lesa`; optional `additional_values` supply other human-verified text fields. Available keys include `project_name`, `agency`, `project_type`, `county`, `state`, `date_received`, `date_evaluated`, `le_score`, `sa_score`, and `total_score`. For example, `"field_map": {"project_name": "ProjectName", "le_score": "PartVScore"}` targets fields named `ProjectName` and `PartVScore` in the supplied PDF. Inspect field names with a PDF editor or `pypdf.PdfReader(...).get_fields()`.
+
+The response contains a base64-encoded watermarked PDF, `filled_fields`, and `missing_values` for unavailable mapped inputs. Incomplete LESA scores remain blank. Templates must be unsigned, unencrypted, fillable AcroForm PDFs (not flat or XFA forms), at most 10 MiB and 20 pages. The tool does not fetch or bundle agency forms, fill signature/certification fields, or issue a completed or official NRCS form. Review every field with the appropriate NRCS office before use; avoid submitting sensitive producer data to an untrusted MCP deployment.
+
 ---
 
 ## Data Sources
@@ -293,6 +297,7 @@ MCP tool discovery provides the full input and output schemas; the
 
 | Tool | What it does |
 | :--- | :--- |
+| `populate_draft_form` | Populate a user-supplied fillable AD-1006 or NRCS-CPA-106 PDF as a watermarked, non-official draft. |
 | `explain_fppa_screening_scope` | Explain the difference between preliminary screening and formal FPPA review. |
 | `list_farmland_classes` | List USDA NRCS farmland-class categories and regulatory references. |
 | `get_farmland_classification_by_point` | Look up soil map unit and farmland classification at a coordinate. |
