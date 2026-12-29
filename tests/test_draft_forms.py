@@ -5,10 +5,12 @@ from io import BytesIO
 
 import pytest
 from fastmcp import Client
-from pypdf import PdfReader
+from pypdf import PdfReader, PdfWriter
+from pypdf.generic import NameObject, RectangleObject, TextStringObject
 from reportlab.pdfgen import canvas
 
 from fpac_soil_mcp.core.constants import REGULATORY_NOTICE
+from fpac_soil_mcp.core.privacy import ProhibitedPersonalDataError
 from fpac_soil_mcp.domain.draft_forms import (
     DRAFT_WATERMARK,
     DraftFormMetadata,
@@ -26,8 +28,15 @@ from fpac_soil_mcp.models.lesa import (
 def template() -> str:
     stream = BytesIO()
     pdf = canvas.Canvas(stream)
-    for name in ("ProjectName", "LE", "SA", "Total", "CountyCrops", "Signature"):
-        pdf.acroForm.textfield(name=name, x=50, y=700 - 30 * len(pdf.acroForm.fields), width=240)
+    names = ("ProjectName", "LE", "SA", "Total", "CountyCrops", "Signature", "DesignAgency")
+    for name in names:
+        pdf.acroForm.textfield(
+            name=name,
+            value="99" if name == "LE" else "",
+            x=50,
+            y=700 - 30 * len(pdf.acroForm.fields),
+            width=240,
+        )
     pdf.showPage()
     pdf.showPage()
     pdf.save()
@@ -114,6 +123,68 @@ def test_incomplete_scores_are_not_presented_as_evaluated(template, metadata):
     assert all(fields[name].get("/V") in (None, "") for name in ("LE", "SA", "Total"))
 
 
+def test_rejects_protected_alternate_pdf_field_name(template, metadata):
+    reader = PdfReader(BytesIO(base64.b64decode(template)))
+    for page in reader.pages:
+        for annotation_ref in page.get("/Annots", []):
+            annotation = annotation_ref.get_object()
+            if annotation.get("/T") == "DesignAgency":
+                annotation[NameObject("/TU")] = TextStringObject("Signature")
+    writer = PdfWriter()
+    writer.append(reader)
+    output = BytesIO()
+    writer.write(output)
+    protected_template = base64.b64encode(output.getvalue()).decode("ascii")
+
+    with pytest.raises(ValueError, match="cannot be filled"):
+        populate_draft_form("AD-1006", protected_template, metadata, {"agency": "DesignAgency"})
+
+
+def test_design_field_name_is_not_mistaken_for_signature(template, metadata):
+    result = populate_draft_form("AD-1006", template, metadata, {"agency": "DesignAgency"})
+    fields = PdfReader(BytesIO(base64.b64decode(result.pdf_base64))).get_fields()
+    assert fields["DesignAgency"].get("/V") == "Example Agency"
+
+
+def test_rejects_prohibited_additional_personal_data(template, metadata):
+    with pytest.raises(ProhibitedPersonalDataError, match="owner_name"):
+        populate_draft_form(
+            "AD-1006",
+            template,
+            metadata,
+            {"owner_name": "CountyCrops"},
+            additional_values={"owner_name": "Private Person"},
+        )
+
+
+def test_watermark_is_placed_inside_nonzero_cropbox(template, metadata):
+    reader = PdfReader(BytesIO(base64.b64decode(template)))
+    for page in reader.pages:
+        page.mediabox = RectangleObject((1000, 1000, 1612, 1792))
+        page.cropbox = RectangleObject((1000, 1000, 1612, 1792))
+    writer = PdfWriter()
+    writer.append(reader)
+    output = BytesIO()
+    writer.write(output)
+    offset_template = base64.b64encode(output.getvalue()).decode("ascii")
+
+    result = populate_draft_form(
+        "AD-1006", offset_template, metadata, {"project_name": "ProjectName"}
+    )
+    output_reader = PdfReader(BytesIO(base64.b64decode(result.pdf_base64)))
+    visible_watermarks = []
+    for page in output_reader.pages:
+        page.extract_text(
+            visitor_text=lambda text, matrix, _text_matrix, _font, _size: visible_watermarks.append(
+                (text, matrix[4], matrix[5])
+            )
+            if DRAFT_WATERMARK in text
+            else None
+        )
+    assert visible_watermarks
+    assert any(1000 <= x <= 1612 and 1000 <= y <= 1792 for _, x, y in visible_watermarks)
+
+
 @pytest.mark.parametrize(
     ("field_map", "message"),
     [
@@ -154,6 +225,8 @@ def test_missing_lesa_is_reported_and_unused_values_are_rejected(template, metad
         "AD-1006", template, metadata, {"project_name": "ProjectName", "le_score": "LE"}
     )
     assert result.missing_values == ["le_score"]
+    fields = PdfReader(BytesIO(base64.b64decode(result.pdf_base64))).get_fields()
+    assert fields["LE"].get("/V") in (None, "")
     with pytest.raises(ValueError, match="no PDF field mapping"):
         populate_draft_form(
             "AD-1006",

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import re
 from io import BytesIO
 from typing import Literal
 
@@ -12,12 +13,22 @@ from pypdf import PdfReader, PdfWriter
 from reportlab.pdfgen import canvas
 
 from fpac_soil_mcp.core.constants import REGULATORY_NOTICE
+from fpac_soil_mcp.core.privacy import assert_public_payload
 from fpac_soil_mcp.models.lesa import PreliminaryLESAResponse
 
 DRAFT_WATERMARK = "PRELIMINARY SCREENING - NOT AN OFFICIAL NRCS DETERMINATION"
 MAX_TEMPLATE_BYTES = 10 * 1024 * 1024
 MAX_PAGES = 20
-PROTECTED_TERMS = ("sign", "certif", "approv", "determination", "official")
+PROTECTED_SIGN_TOKENS = {"sign", "signed", "signer", "signature", "signing", "signatory"}
+
+
+def _has_protected_term(value: str) -> bool:
+    words = re.findall(r"[A-Z]?[a-z]+|[A-Z]+(?=[A-Z]|$)|\d+", value)
+    return any(
+        word.lower() in PROTECTED_SIGN_TOKENS
+        or word.lower().startswith(("certif", "approv", "determination", "official"))
+        for word in words
+    )
 
 
 class DraftFormMetadata(BaseModel):
@@ -87,6 +98,7 @@ def populate_draft_form(
                 "LESA project name and type must match the requested form and metadata."
             )
 
+    assert_public_payload(additional_values or {})
     values = {**metadata.model_dump(), "le_score": None, "sa_score": None, "total_score": None}
     if lesa is not None:
         le = lesa.land_evaluation.candidate_le_score
@@ -119,7 +131,7 @@ def populate_draft_form(
     for key, name in field_map.items():
         if not key.strip() or not isinstance(name, str) or not name.strip():
             raise ValueError("Field map keys and PDF field names must be non-empty strings.")
-        if any(term in key.lower() or term in name.lower() for term in PROTECTED_TERMS):
+        if _has_protected_term(key) or _has_protected_term(name):
             raise ValueError(
                 f"Official, determination, certification and signature fields cannot be filled: {key}"
             )
@@ -152,26 +164,40 @@ def populate_draft_form(
     for name in field_map.values():
         if name not in fields:
             raise ValueError(f"PDF text field not found: {name}")
+        field = fields[name]
+        widget = getattr(field, "indirect_reference", None)
+        if hasattr(widget, "get_object"):
+            widget = widget.get_object()
+        alternate_names = (
+            field.get("/TU", ""),
+            field.get("/TM", ""),
+            widget.get("/TU", "") if widget is not None else "",
+            widget.get("/TM", "") if widget is not None else "",
+        )
+        if any(_has_protected_term(str(alternate_name)) for alternate_name in alternate_names):
+            raise ValueError(
+                f"Official, determination, certification and signature fields cannot be filled: {name}"
+            )
         if fields[name].get("/FT") != "/Tx":
             raise ValueError(f"Only PDF text fields can be populated: {name}")
         if fields[name].get("/Ff", 0) & 1:
             raise ValueError(f"Read-only PDF field cannot be populated: {name}")
 
-    filled = {
-        field_map[key]: value
-        for key, value in values.items()
-        if key in field_map and value is not None
+    field_values = {
+        field_map[key]: values[key] if values[key] is not None else "" for key in field_map
     }
-    if not filled:
-        raise ValueError("No mapped fields have available values.")
+    filled = {name: value for name, value in field_values.items() if value}
     writer = PdfWriter()
     writer.append(reader)
-    writer.update_page_form_field_values(None, filled, auto_regenerate=False)
+    writer.update_page_form_field_values(None, field_values, auto_regenerate=False)
     for page in writer.pages:
+        crop_box = page.cropbox
+        left, bottom = float(crop_box.left), float(crop_box.bottom)
+        width, height = float(crop_box.width), float(crop_box.height)
         overlay = PdfReader(
-            BytesIO(_draft_overlay(float(page.mediabox.width), float(page.mediabox.height)))
+            BytesIO(_draft_overlay(width, height))
         )
-        page.merge_page(overlay.pages[0])
+        page.merge_translated_page(overlay.pages[0], left, bottom)
     output = BytesIO()
     writer.write(output)
     return DraftFormResult(
