@@ -24,6 +24,22 @@ from fpac_soil_mcp.models.integration import (
 logger = logging.getLogger(__name__)
 
 
+class _RedactApiKeyFilter(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.args, tuple):
+            record.args = tuple(
+                arg.copy_remove_param("apikey")
+                if isinstance(arg, httpx.URL) and "apikey" in arg.params
+                else arg
+                for arg in record.args
+            )
+        return True
+
+
+# HTTPX logs request URLs before the client can sanitize response errors.
+logging.getLogger("httpx").addFilter(_RedactApiKeyFilter())
+
+
 class FarmersMarketClient:
     """Client for coordinate-radius searches in the USDA Farmers Market directory."""
 

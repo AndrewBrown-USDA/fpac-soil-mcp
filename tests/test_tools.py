@@ -1004,7 +1004,7 @@ class TestCorridorTools:
             buffer_units="meters",
             indirect_geometry="POLYGON((-93.5 42.0, -93.4 42.0, -93.4 42.1, -93.5 42.0))",
             alternatives=alternatives,
-            productivity_index="NCCPI",
+            productivity_index="nccpi",
             max_county_rating_override=88.0,
         )
 
@@ -1113,28 +1113,50 @@ class TestCorridorTools:
 
 
 @pytest.mark.parametrize("include_map", [False, True])
+@pytest.mark.parametrize("productivity_index", ["nccpi", "csr2", "cpi", "storie"])
 @patch("fpac_soil_mcp.mcp.tools.spatial_analysis_tools.PolygonAnalyzer")
 def test_analyze_farmland_by_polygon_forwards_include_map(
-    mock_analyzer_cls: MagicMock, include_map: bool
+    mock_analyzer_cls: MagicMock, include_map: bool, productivity_index: str
 ) -> None:
-    analyze_farmland_by_polygon({"type": "Polygon", "coordinates": []}, include_map=include_map)
+    analyze_farmland_by_polygon(
+        {"type": "Polygon", "coordinates": []},
+        include_map=include_map,
+        productivity_index=productivity_index,
+    )
     kwargs = mock_analyzer_cls.return_value.analyze_polygon.call_args.kwargs
     assert kwargs["include_map"] is include_map
+    assert kwargs["productivity_index"].value.lower() == productivity_index
+
+
+@pytest.mark.parametrize(
+    ("tool", "arguments"),
+    [
+        (analyze_farmland_by_polygon, {"geojson": {}}),
+        (analyze_corridor_fppa, {"centerline": {}, "buffer_distance": 10}),
+        (calculate_preliminary_lesa, {"project_name": "Synthetic", "geometry": {}}),
+    ],
+)
+def test_public_direct_calls_reject_noncanonical_selector(tool, arguments) -> None:
+    with pytest.raises(ValueError, match="canonical lowercase"):
+        tool(**arguments, productivity_index="NCCPI")
 
 
 @pytest.mark.parametrize("include_map", [False, True])
+@pytest.mark.parametrize("productivity_index", ["nccpi", "csr2", "cpi", "storie"])
 @patch("fpac_soil_mcp.mcp.tools.spatial_analysis_tools.CorridorAnalyzer")
 def test_analyze_corridor_fppa_forwards_include_map(
-    mock_analyzer_cls: MagicMock, include_map: bool
+    mock_analyzer_cls: MagicMock, include_map: bool, productivity_index: str
 ) -> None:
     mock_analyzer_cls.return_value.analyze_corridor.return_value = _corridor_response()
     analyze_corridor_fppa(
         centerline="LINESTRING(-93.5 42.0, -93.4 42.1)",
         buffer_distance=50.0,
         include_map=include_map,
+        productivity_index=productivity_index,
     )
     kwargs = mock_analyzer_cls.return_value.analyze_corridor.call_args.kwargs
     assert kwargs["include_map"] is include_map
+    assert kwargs["productivity_index"].value.lower() == productivity_index
 
 
 @pytest.mark.parametrize(

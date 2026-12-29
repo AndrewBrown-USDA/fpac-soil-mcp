@@ -89,13 +89,25 @@ to upstream for every file this repo has not changed.
 
 ### Local changes
 
+* The frontend root `package.json`, `server/src/index.ts`,
+  `server/src/routes/screening-proxy.ts`, and
+  `server/src/routes/screening-proxy.test.ts`: add an optional
+  `FPAC_SCREENING_API_PROXY` forwarder for `POST /api/geo/screen` and its
+  isolated proxy test.
+* `server/src/middleware/auth.ts` and `server/src/middleware/auth.test.ts`:
+  enable a loopback-only local UI session through `FPAC_LOCAL_UI_AUTH` without
+  enabling local model mode.
+* `server/package.json`: use a cross-platform Node 22 production start command
+  that loads the optional `.env` file and sets `NODE_ENV` before importing the
+  built server.
+
 * `client/src/components/map/MapPanel.tsx` and `resultVisibility.ts`: show result
   layers on each newly successful screening without changing context overlays or
   overriding later visibility choices. `resultVisibility.test.ts` covers the
   visibility transition and renderer with a mock map, not a browser panel.
 
 * `client/src/components/map/MapPanel.tsx`, `Legend.tsx`, `OverlayControl.tsx`,
-  `CDLLegend.tsx`, and `cdlLegend.ts`: accessible map-pane server legend and
+  `CDLMapLegend.tsx`, and `cdlLegend.ts`: accessible map-pane server legend and
   USDA NASS CDL context key, without changing server symbology.
 * `client/map-legend-fixture.html`, `client/src/components/map/map-legend-fixture.tsx`,
   `playwright.map-legend.config.ts`, `tests/map-legend/legend.spec.ts`, and

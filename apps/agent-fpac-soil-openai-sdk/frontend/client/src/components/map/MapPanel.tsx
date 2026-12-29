@@ -39,7 +39,7 @@ import type { AreaInfo } from './identify';
 import type { PolygonGeometry } from './geojson';
 import { useActiveAoi } from './ActiveAoiContext';
 import { CoreFarmlandLegend, MapLegend } from './Legend';
-import { CDLLegend } from './CDLLegend';
+import { CDLLegend } from './CDLMapLegend';
 import { IDENTIFY_HIT_LAYER, clearMapBlock, inlineLayers, renderMapBlock } from './mapLayers';
 import { useMapResult } from './MapResultContext';
 import { CDLContextSummary } from './CDLContextSummary';

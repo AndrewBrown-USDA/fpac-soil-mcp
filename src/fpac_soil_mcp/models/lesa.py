@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from enum import Enum
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -85,6 +85,18 @@ class ProductivityIndexType(str, Enum):
     CSR2 = "CSR2"
     CPI = "CPI"
     STORIE = "STORIE"
+
+
+PublicProductivityIndex = Literal["nccpi", "csr2", "cpi", "storie"]
+PUBLIC_PRODUCTIVITY_INDEX_VALUES = frozenset(get_args(PublicProductivityIndex))
+
+
+def validate_public_productivity_index(value: str) -> None:
+    if not isinstance(value, str) or value not in PUBLIC_PRODUCTIVITY_INDEX_VALUES:
+        raise ValueError(
+            f"Unsupported productivity index type '{value}'. "
+            "Use a canonical lowercase selector: nccpi, csr2, cpi, or storie."
+        )
 
 
 VALIDATED_PRODUCTIVITY_INDEXES: frozenset[ProductivityIndexType] = frozenset(ProductivityIndexType)
