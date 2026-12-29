@@ -144,6 +144,7 @@ def test_mcp_tool_registration_surface():
     tool_names = [t.name for t in tools]
 
     expected_tools = [
+        "populate_draft_form",
         "get_farmland_classification_by_point",
         "get_farmland_classification_by_mukey",
         "analyze_farmland_by_polygon",
@@ -161,5 +162,5 @@ def test_mcp_tool_registration_surface():
 
     for expected in expected_tools:
         assert expected in tool_names
-    assert len(tool_names) == 13
+    assert len(tool_names) == 14
     assert set(tool_names) == set(expected_tools)

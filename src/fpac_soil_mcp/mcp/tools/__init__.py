@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from fpac_soil_mcp.domain.draft_forms import populate_draft_form
 from fpac_soil_mcp.mcp.tools.cdl_tools import analyze_cdl_context, analyze_cdl_histogram
 from fpac_soil_mcp.mcp.tools.exemption_tools import check_urban_area_exemption
 from fpac_soil_mcp.mcp.tools.farmers_market_tools import search_farmers_markets
@@ -46,6 +47,7 @@ __all__ = [
     "get_soil_interpretations",
     "get_soil_polygons_by_geometry",
     "list_farmland_classes",
+    "populate_draft_form",
     "register_fppa_tools",
     "register_tools",
     "search_farmers_markets",
@@ -58,6 +60,15 @@ def register_tools(mcp: FastMCP) -> None:
     Args:
         mcp: FastMCP server instance.
     """
+    mcp.tool(
+        name="populate_draft_form",
+        description=(
+            "Populate a caller-provided fillable AcroForm PDF as a watermarked review-only "
+            "AD-1006 (site) or NRCS-CPA-106 (linear corridor) draft. Maps project details "
+            "and optional preliminary LESA scores to caller-specified PDF text field names; "
+            "never fills signatures or issues an official NRCS determination."
+        ),
+    )(populate_draft_form)
     mcp.tool(
         name="get_farmland_classification_by_point",
         description=(
