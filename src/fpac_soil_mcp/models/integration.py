@@ -249,10 +249,14 @@ class FarmersMarketSearchResponse(BaseModel):
     error_message: str | None = None
     limitations: list[str] = Field(
         default_factory=lambda: [
-            "Directory listings are contextual information and may not establish current operation or "
-            "service availability.",
-            "This result does not establish active farming or constitute an official FPPA or LESA "
-            "determination.",
+            (
+                "Directory listings are contextual information and may not establish current operation or "
+                "service availability."
+            ),
+            (
+                "This result does not establish active farming or constitute an official FPPA or LESA "
+                "determination."
+            ),
         ]
     )
 

@@ -175,11 +175,11 @@ def test_watermark_is_placed_inside_nonzero_cropbox(template, metadata):
     visible_watermarks = []
     for page in output_reader.pages:
         page.extract_text(
-            visitor_text=lambda text, matrix, _text_matrix, _font, _size: visible_watermarks.append(
-                (text, matrix[4], matrix[5])
+            visitor_text=lambda text, matrix, _text_matrix, _font, _size: (
+                visible_watermarks.append((text, matrix[4], matrix[5]))
+                if DRAFT_WATERMARK in text
+                else None
             )
-            if DRAFT_WATERMARK in text
-            else None
         )
     assert visible_watermarks
     assert any(1000 <= x <= 1612 and 1000 <= y <= 1792 for _, x, y in visible_watermarks)

@@ -194,9 +194,7 @@ def populate_draft_form(
         crop_box = page.cropbox
         left, bottom = float(crop_box.left), float(crop_box.bottom)
         width, height = float(crop_box.width), float(crop_box.height)
-        overlay = PdfReader(
-            BytesIO(_draft_overlay(width, height))
-        )
+        overlay = PdfReader(BytesIO(_draft_overlay(width, height)))
         page.merge_translated_page(overlay.pages[0], left, bottom)
     output = BytesIO()
     writer.write(output)
