@@ -1,0 +1,54 @@
+# STATE_61: Versioned draft-PDF artifact contract
+
+Branch: `plan/g77-draft-form-integration`, based on `08368c3`.
+Plan status: approved for planning-only commit; no implementation tasks started.
+Planning files are tracked. No remote actions are authorized.
+Resume point: this file and `EXECUTION_PLAN_61.md`.
+
+## Baseline
+
+- Root Ruff check: passed.
+- Root Ruff format: passed, 853 files already formatted.
+- Root offline suite: 1210 passed, 3 skipped, 45 deselected.
+- T0 MCP contract suite: 55 passed.
+- Root command sequence used an isolated environment synchronized with
+  `uv sync --frozen --dev --python 3.11`, then `uv run --frozen ruff check .`,
+  `uv run --frozen ruff format --check .`, and
+  `uv run --frozen pytest -m "not live_network and not agent_eval" -q`.
+  `UV_PROJECT_ENVIRONMENT` pointed to a temporary directory outside the repo.
+- T0 command: `uv run --frozen pytest eval\contract -q`.
+- Agent-app Ruff: passed; format check: 21 files already formatted.
+- Agent-app lint commands, from `apps\agent-fpac-soil-openai-sdk`:
+  `uv run --frozen ruff check agent_server\agent.py agent_server\aoi_context.py agent_server\config.py agent_server\geo.py agent_server\history.py tests`
+  and `uv run --frozen ruff format --check agent_server\agent.py agent_server\aoi_context.py agent_server\config.py agent_server\geo.py agent_server\history.py tests`.
+- Agent-app tests: 356 passed, 1 failed. The failure is
+  `test_local_mlflow_tracing_is_opt_in_and_uses_external_store` in
+  `tests/test_agent_config.py`; it expects a POSIX path substring while the
+  Windows runtime returns backslash separators.
+- Agent-app test command: `uv run --frozen --python 3.11 pytest tests -q`.
+- Agent-app frontend, from `apps\agent-fpac-soil-openai-sdk\frontend`:
+  `npm ci --silent`, `npx biome lint --skip=nursery/useSortedClasses --skip=style/useTemplate .`,
+  `npm run build`, and `npm run test:screening-proxy` completed successfully;
+  2 non-failing unused-import warnings in `MapPanel.tsx`; proxy test 1 passed.
+- Harness command: `npm run check`; passed.
+- In-memory FastMCP probe: explicit output schema plus
+  `application/pdf` `EmbeddedResource` and separate structured metadata
+  round-tripped successfully.
+- Root checkout `.venv` lacked locked `pypdf`; root checks used a temporary
+  locked environment. No dependency manifest or lockfile changed.
+- No live, deployed, model, database, or external-artifact tests were run.
+
+## Wave board
+
+| Task | Status | Code commit |
+| --- | --- | --- |
+| 61.1.1 | pending approval | — |
+| 61.2.1 | blocked by 61.1.1 | — |
+| 61.3.1 | blocked by 61.1.1, 61.2.1; separate worktree for wave 3 | — |
+| 61.4.1 | blocked by 61.1.1, 61.2.1; separate worktree for wave 3 | — |
+| 61.5.1 | blocked by 61.2.1, 61.3.1, 61.4.1 | — |
+
+## Task reports
+
+Append one report per task after its targeted verification; keep each report
+within 15 lines.
