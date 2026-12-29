@@ -1,40 +1,79 @@
 # Project Goals (`planning/GOALS.md`)
 
-Last Updated: 2026-12-18
-Source State: STATE_56.md through STATE_60.md; Team 032 hackathon judge feedback;
-local submission evaluation summary dated 2026-11-23.
+Last Updated: 2026-12-29
+Source State: STATE_60.md; PR #151 and explicit user authorization to build out
+review-only draft form preparation.
 
-Scope: start with work that does not require the Databricks experiment. Plan 60
-completed local tool reliability, prompt, documentation, and evidence work.
-Historical scores are not current-server correctness guarantees. No functionality
-expansion or official FPPA determination is authorized.
+Scope: extend caller-mapped, watermarked PDF preparation for AD-1006 and
+NRCS-CPA-106 across the MCP tool, agent app, and developer workbench. Preserve
+preliminary-only language and human review. Do not sign or certify forms, make
+official determinations, invent unavailable values, or include clearance
+letters, case archival, or annual reporting in this goal set. Use offline
+fixtures until any live or deployed validation is specifically authorized.
 
-## Circled Goal (Next, Gated)
+## Circled Goal (Active Focus)
 
-- **[G72]** Trace review and controlled agent cases classify historical
-  correctness, screening-boundary, and required-status failures as server,
-  upstream-data, agent, or evaluation defects.
-  - Status: deferred; not authorized or implemented by Plan 60.
-  - Why next: local tool contracts are now verified; historical agent/scorer
-    failures remain unattributed and their scores remain unchanged.
-  - Depends on: completed G69 and G70; privacy review before trace sharing.
-  - Trigger: relevant complete trace/export evidence and authorization for
-    agent/scorer work are available.
-  - First action after the trigger: inspect only the relevant exported results
-    and match run/code/prompt/corpus provenance before adjudicating failures.
-  - Preserve original automated scores and separate adjudications.
+- **[G77]** The draft-form MCP interface has a bounded, versioned contract for
+  caller-supplied templates, explicit field mappings, verified inputs, and
+  downloadable watermarked PDF artifacts with filled/missing-value metadata.
+  - Why now: this is the shared seam for the server, agent UI, workbench, and
+    evaluation. Agreeing the file and result contract first prevents each
+    client from separately encoding base64 handling, missing-value semantics,
+    and draft-status behavior.
+  - Exit criteria: contract tests cover AD-1006 and NRCS-CPA-106 fixtures,
+    invalid/unsupported templates, and missing values; the MCP result exposes
+    a usable PDF artifact and explicit draft metadata rather than requiring
+    clients to parse an opaque base64 JSON string.
+  - First action: prototype bounded PDF input/output through the in-memory MCP
+    client and supported transports; choose the smallest representation that
+    clients can upload and download without persistence.
 
 ## Sequenced Goals (Dependency DAG)
 
-- G69 -> G70 -> G73 available-summary publication -> G74 demo/protocol is complete.
-- G69 -> G57 completion reconciliation is complete.
-- G72 -> G73 independent trace verification remains gated by exported evidence.
-- G74 measured impact remains gated by an authorized study, not by an assumed
-  improvement in agent scores. See Deferred for the remaining exit criteria.
+- **[G78]** Versioned template mapping records preserve template identity,
+  declared revision, semantic fields, and required/optional status without
+  embedding mapping rules in each screening tool; standard NRCS template
+  mappings are enabled only after G87.
+  - Depends on: G77.
+- **[G79]** Matching project metadata and preliminary screening/LESA values map
+  deterministically to template fields; unavailable values stay blank and
+  source values remain attributable.
+  - Depends on: G77, G78.
+- **[G80]** Each draft result reports its template identity/revision when
+  known, populated and missing semantic keys, input provenance, and explicit
+  preliminary-only status.
+  - Depends on: G77, G78, G79.
+- **[G81]** Agent instructions distinguish permissible review-draft
+  preparation from prohibited official completion, require user-supplied or
+  approved templates and confirmation of supplied values, and forbid
+  fabrication of missing fields.
+  - Depends on: G77, G80.
+- **[G82]** The Databricks chat UI supports selecting or uploading a template,
+  reviewing field mappings and missing inputs, and downloading the watermarked
+  PDF without rendering its base64 payload as ordinary text.
+  - Depends on: G77-G81, G84-G85.
+- **[G83]** The developer workbench has a file-oriented draft-form call path
+  for loading templates, reviewing mapping/result metadata, and downloading
+  the generated PDF.
+  - Depends on: G77, G78, G80, G84.
+- **[G84]** Offline contract and prompt-policy checks cover both form types,
+  complete/incomplete values, protected and unsupported fields, watermarking,
+  artifact delivery, and draft-versus-official wording; model-based evaluation
+  runs only in an authorized tier.
+  - Depends on: G77-G81.
+- **[G85]** Local MCP transports have tested file-size and response behavior,
+  and template/output logging, privacy, and retention rules are documented with
+  explicit deployment acceptance criteria.
+  - Depends on: G77.
+- **[G86]** A traceable evidence package links the draft PDF to the matching
+  screening/LESA results and their provenance without representing the draft
+  as an official record.
+  - Depends on: G79, G80.
 
 ## Independent Backlog
 
-No uncompleted locally executable Plan 60 work remains. G75 and G76 are complete.
+No additional independent PDF workflow goal is identified; the selected
+client, evaluation, and provenance work is sequenced above.
 
 ## Deferred
 
@@ -43,24 +82,47 @@ No uncompleted locally executable Plan 60 work remains. G75 and G76 are complete
   - Trigger: user authorizes privacy implementation.
   - Document current TOOL/AGENT span exposure now; risk documentation is not
     implemented coordinate redaction. Raw traces/snapshots stay outside Git.
-- G72 is the next gated focus above; local tool tests do not satisfy its
-  historical agent/scorer exit criteria.
-- **[G73, trace verification]** The historical 210-attempt totals are independently
-  regenerated from the referenced results notebook or safe export.
+- **[G72]** Trace review and controlled agent cases classify historical
+  correctness, screening-boundary, and required-status failures as server,
+  upstream-data, agent, or evaluation defects.
+  - Trigger: relevant complete trace/export evidence and authorization for
+    agent/scorer work are available; privacy review precedes trace sharing.
+  - Preserve original automated scores and separate adjudications.
+- **[G73, trace verification]** The historical 210-attempt totals are
+  independently regenerated from the referenced results notebook or safe
+  export.
   - Trigger: incoming workspace snapshot contains the complete relevant export.
-    A submitted summary alone does not meet this exit criterion.
 - **[G74, measured impact]** Comparable manual/MCP screening tasks quantify
   analyst effort and mission outcomes without conflating service/model timing.
   - Trigger: an authorized, matched measurement study.
-- **[G59, corridor remainder]** Corridor Edit behavior is explicitly decided and
-  tested; Plan 56 retained an inert-Edit guard rather than implementing editing.
+- **[G59, corridor remainder]** Corridor Edit behavior is explicitly decided
+  and tested; Plan 56 retained an inert-Edit guard rather than implementing
+  editing.
   - Trigger: separate product decision; no automatic parity expansion.
 - **[Plan 56 external checks]** Manual/deployed map and upstream checks verify
   shipped behavior in the intended environment.
   - Trigger: available services and authorized deployment access.
+- Full document packages beyond caller-mapped PDF preparation, including
+  clearance letters, case archival, annual CPA-2 reporting, and broader
+  `.docx`/CSV exports.
+  - Trigger: the PDF preparation workflow meets G77-G86 and domain-owner
+    priorities authorize the additional workflow.
 
 ## Blocked / Pruned
 
+- **[G87]** Bundled standard AD-1006 and NRCS-CPA-106 templates have approved
+  revisions and field interpretations.
+  - Status: Blocked / External Watch.
+  - Reason: the repository does not establish which standard template editions
+    are approved for bundling or provide domain-owner validation. Continue to
+    support caller-supplied templates; do not label a bundled template
+    authoritative until approval is recorded.
+- **[G88]** The deployed `/mcp` service passes authorized template-size,
+  response-size, and latency checks, and deployed file logging/retention
+  matches the approved data-handling rules.
+  - Status: Blocked / External Watch.
+  - Reason: this requires an authorized deployment and environment-specific
+    data-handling confirmation; local transport tests cannot establish it.
 - **[G67]** Corridor edit/undo parity as a separate goal.
   - Status: Pruned
   - Reason: originally merged into G59/G62; later Plan 56 decisions kept Undo
@@ -68,9 +130,9 @@ No uncompleted locally executable Plan 60 work remains. G75 and G76 are complete
 - **[G68]** GOALS.md marks G50-G56 done.
   - Status: Pruned
   - Reason: completed by the earlier goals rewrite.
-- **[New tools / feature expansion]**
-  - Status: Pruned from Plan 60
-  - Reason: judges prioritize reliability before expanding functionality.
+- **[Feature expansion in Plan 60]**
+  - Status: Pruned from Plan 60 only; superseded for draft-PDF work by the
+    explicit user authorization dated 2026-12-29.
 
 ## Completed
 
