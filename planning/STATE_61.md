@@ -87,8 +87,8 @@ Closeout complete; this file and `EXECUTION_PLAN_61.md` record the final state.
 
 | Task | Worktree path | Branch | Created (local) | Lifecycle |
 | --- | --- | --- | --- | --- |
-| 61.3.1 | `D:\workspace\copilot-worktrees\fpac-soil-mcp\g77-61.3.1` | `feature/g77-draft-form-integration-61.3.1-worker` | 2026-12-29 16:31:40 -08:00 | awaiting micro-plan |
-| 61.4.1 | `D:\workspace\copilot-worktrees\fpac-soil-mcp\g77-61.4.1` | `feature/g77-draft-form-integration-61.4.1-worker` | 2026-12-29 16:31:40 -08:00 | awaiting micro-plan |
+| 61.3.1 | `D:\workspace\copilot-worktrees\fpac-soil-mcp\g77-61.3.1` | `feature/g77-draft-form-integration-61.3.1-worker` | 2026-12-29 16:31:40 -08:00 | integrated; retained |
+| 61.4.1 | `D:\workspace\copilot-worktrees\fpac-soil-mcp\g77-61.4.1` | `feature/g77-draft-form-integration-61.4.1-worker` | 2026-12-29 16:31:40 -08:00 | integrated; retained |
 
 ## Task reports
 
