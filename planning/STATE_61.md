@@ -71,3 +71,12 @@ within 15 lines.
 - Lint: `uv run --frozen ruff check eval\contract\test_contract.py` — passed.
 - Format: `uv run --frozen ruff format --check eval\contract\test_contract.py` — 1 file formatted.
 - Deviations: none. Gotcha: initial default `.venv` operation hit Windows `pydantic_core` access denied; the acceptance commands passed independently.
+
+### 61.3.1 — Add agent policy for review-only form preparation
+- Changed: `apps\agent-fpac-soil-openai-sdk\agent_server\prompts\system_prompt.txt`, `apps\agent-fpac-soil-openai-sdk\tests\test_draft_form_policy.py`.
+- Code commit: `b7ad5df`.
+- Test: `uv run --frozen pytest tests\test_draft_form_policy.py -q` — 4 passed.
+- Lint: `uv run --frozen ruff check tests\test_draft_form_policy.py` — all checks passed.
+- Format: `uv run --frozen ruff format --check tests\test_draft_form_policy.py` — 1 file already formatted.
+- Commands ran from the app directory with `UV_PYTHON=3.11`; no implementation deviations.
+- Warnings: pytest reported unknown config option `asyncio_mode`, and uv warned that inherited `VIRTUAL_ENV` points to the root checkout. Without `UV_PYTHON=3.11`, uv selected Python 3.15 and PyYAML failed to build because MSVC is unavailable.
