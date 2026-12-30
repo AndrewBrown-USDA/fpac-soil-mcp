@@ -6,7 +6,7 @@ author: Andrew Brown
 license: MIT
 tools:
   - name: populate_draft_form
-    description: Populate a caller-provided fillable AcroForm PDF as a watermarked review-only AD-1006 (site) or NRCS-CPA-106 (linear corridor) draft. Maps project details and optional preliminary LESA scores to caller-specified PDF text field names; never fills signatures or issues an official NRCS determination.
+    description: Populate a caller-supplied application/pdf AcroForm using a typed template, versioned mapping (schema_version, template_id, template_revision, and semantic-key field mappings), and inputs_confirmed caller attestation. Accepts AD-1006 or NRCS-CPA-106; returns a watermarked review-only PDF as an embedded resource and metadata-only structured output, leaving unavailable values blank. Input and output are limited to 10 MiB and templates to 20 pages; no raw PDF or field-value persistence/logging. Does not issue an official NRCS determination.
   - name: get_farmland_classification_by_point
     description: Query USDA NRCS Soil Data Access (SDA) by WGS84 point coordinates (latitude, longitude) to retrieve SSURGO soil map unit information, official farmland classification (7 CFR 657), and FPPA regulatory notice.
   - name: get_farmland_classification_by_mukey

@@ -6,10 +6,12 @@ replaced with an ``httpx.MockTransport``; no test here contacts an external serv
 
 from __future__ import annotations
 
+import base64
 import json
 import re
 from collections.abc import Callable
 from datetime import UTC, datetime
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, patch
@@ -19,6 +21,9 @@ import httpx
 import pytest
 from common.dataset import load_gold_set
 from common.matching import match_expected
+from mcp.types import EmbeddedResource
+from pypdf import PdfReader
+from reportlab.pdfgen import canvas
 
 from fpac_soil_mcp.clients.sda import SDAClient, SDAQueryError
 from fpac_soil_mcp.clients.tigerweb import TigerwebClient
@@ -499,6 +504,126 @@ async def test_public_tool_metadata_is_complete_and_action_oriented() -> None:
     for tool in tools:
         assert tool.description and tool.description.strip(), tool.name
         assert tool.description.strip().lower().startswith(action_starts), tool.name
+
+
+def _draft_form_template() -> dict[str, str]:
+    stream = BytesIO()
+    pdf = canvas.Canvas(stream)
+    pdf.acroForm.textfield(name="ProjectName", x=50, y=700, width=240)
+    pdf.acroForm.textfield(name="LE", x=50, y=650, width=240)
+    pdf.acroForm.textfield(name="SA", x=50, y=600, width=240)
+    pdf.showPage()
+    pdf.save()
+    return {
+        "media_type": "application/pdf",
+        "content_base64": base64.b64encode(stream.getvalue()).decode("ascii"),
+    }
+
+
+def _draft_form_arguments(form_type: str = "AD-1006") -> dict[str, Any]:
+    return {
+        "form_type": form_type,
+        "template": _draft_form_template(),
+        "metadata": {
+            "project_name": "Synthetic project",
+            "agency": "Example agency",
+            "project_type": "site" if form_type == "AD-1006" else "corridor",
+            "county": "Example county",
+            "state": "CO",
+        },
+        "mapping": {
+            "schema_version": "1.0",
+            "template_id": "synthetic-template",
+            "template_revision": "test-revision",
+            "mappings": [
+                {
+                    "semantic_key": "project_name",
+                    "pdf_field_name": "ProjectName",
+                    "required": True,
+                }
+            ],
+        },
+        "inputs_confirmed": True,
+    }
+
+
+async def test_draft_form_public_schema_describes_typed_input_and_metadata_output() -> None:
+    async with fastmcp.Client(create_mcp_server()) as client:
+        tool = next(
+            item for item in await client.list_tools() if item.name == "populate_draft_form"
+        )
+
+    input_schema = tool.input_schema
+    assert {"form_type", "template", "metadata", "mapping", "inputs_confirmed"} <= set(
+        input_schema["properties"]
+    )
+    assert input_schema["properties"]["template"]["properties"]["media_type"]["const"] == (
+        "application/pdf"
+    )
+    assert {
+        "schema_version",
+        "template_id",
+        "template_revision",
+        "mappings",
+    } <= set(input_schema["properties"]["mapping"]["properties"])
+    assert "inputs_confirmed" in input_schema["required"]
+    assert tool.output_schema["type"] == "object"
+    assert "artifact_sha256" in tool.output_schema["properties"]
+    assert "pdf_base64" not in tool.output_schema["properties"]
+
+
+@pytest.mark.parametrize("form_type", ["AD-1006", "NRCS-CPA-106"])
+async def test_draft_form_contract_returns_embedded_pdf_and_metadata(form_type: str) -> None:
+    async with fastmcp.Client(create_mcp_server()) as client:
+        result = await client.call_tool("populate_draft_form", _draft_form_arguments(form_type))
+
+    assert not result.is_error
+    assert result.structured_content["schema_version"] == "1.0"
+    assert result.structured_content["form_type"] == form_type
+    assert result.structured_content["inputs_confirmed"] is True
+    assert "pdf_base64" not in result.structured_content
+    resource = next(block for block in result.content if isinstance(block, EmbeddedResource))
+    assert resource.resource.mime_type == "application/pdf"
+    assert base64.b64decode(resource.resource.blob).startswith(b"%PDF-")
+
+
+async def test_draft_form_contract_reports_missing_required_and_optional_values() -> None:
+    arguments = _draft_form_arguments()
+    arguments["mapping"]["mappings"].extend(
+        [
+            {"semantic_key": "le_score", "pdf_field_name": "LE", "required": True},
+            {"semantic_key": "sa_score", "pdf_field_name": "SA", "required": False},
+        ]
+    )
+
+    async with fastmcp.Client(create_mcp_server()) as client:
+        result = await client.call_tool("populate_draft_form", arguments)
+
+    assert not result.is_error
+    assert result.structured_content["missing_required_semantic_keys"] == ["le_score"]
+    assert result.structured_content["missing_optional_semantic_keys"] == ["sa_score"]
+    resource = next(block for block in result.content if isinstance(block, EmbeddedResource))
+    reader = PdfReader(BytesIO(base64.b64decode(resource.resource.blob)))
+    fields = reader.get_fields()
+    assert fields["LE"].get("/V") in (None, "")
+    assert fields["SA"].get("/V") in (None, "")
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda args: args.update(inputs_confirmed=False),
+        lambda args: args.pop("inputs_confirmed"),
+        lambda args: args["template"].update(media_type="application/octet-stream"),
+        lambda args: args["mapping"]["mappings"][0].update(semantic_key="unknown_key"),
+    ],
+)
+async def test_draft_form_contract_rejects_bad_attestation_or_inputs(change) -> None:
+    arguments = _draft_form_arguments()
+    change(arguments)
+    async with fastmcp.Client(create_mcp_server()) as client:
+        result = await client.call_tool("populate_draft_form", arguments, raise_on_error=False)
+    assert result.is_error
 
 
 async def test_scope_tool_carries_regulatory_notice() -> None:
