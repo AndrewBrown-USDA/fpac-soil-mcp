@@ -2,7 +2,7 @@
 
 Branch: `feature/g77-draft-form-integration`, created from
 `plan/g77-draft-form-integration` at `33eb401`.
-Plan status: wave 1 complete; task 61.1.1 verified and committed.
+Plan status: waves 1-2 complete; tasks 61.1.1 and 61.2.1 verified and committed.
 Planning files are tracked. No remote actions are authorized.
 Resume point: this file and `EXECUTION_PLAN_61.md`.
 
@@ -44,9 +44,9 @@ Resume point: this file and `EXECUTION_PLAN_61.md`.
 | Task | Status | Code commit |
 | --- | --- | --- |
 | 61.1.1 | done | `e904e73` |
-| 61.2.1 | pending approval | — |
-| 61.3.1 | blocked by 61.1.1, 61.2.1; separate worktree for wave 3 | — |
-| 61.4.1 | blocked by 61.1.1, 61.2.1; separate worktree for wave 3 | — |
+| 61.2.1 | done | `2cddce3` |
+| 61.3.1 | pending approval; separate worktree required | — |
+| 61.4.1 | pending approval; separate worktree required | — |
 | 61.5.1 | blocked by 61.2.1, 61.3.1, 61.4.1 | — |
 
 ## Task reports
