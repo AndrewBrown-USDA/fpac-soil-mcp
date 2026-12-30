@@ -367,6 +367,34 @@ def test_additional_values_require_mapping(template, metadata):
         )
 
 
+@pytest.mark.parametrize(
+    ("semantic_key", "pdf_field_name"),
+    [("project_name", "ProjectName"), ("le_score", "LE")],
+)
+def test_additional_values_cannot_override_metadata_or_lesa(
+    template, metadata, semantic_key, pdf_field_name
+):
+    lesa = PreliminaryLESAResponse(
+        project_name=metadata.project_name,
+        project_type="site",
+        land_evaluation=LandEvaluationSummary(candidate_le_score=62),
+        site_assessment=SiteAssessmentSummary(total_points=80, evaluation_status="complete"),
+        total_lesa_score=142,
+        regulatory_notice=REGULATORY_NOTICE,
+    )
+
+    with pytest.raises(ValueError, match="cannot override a project or scoring field"):
+        populate_draft_form(
+            "AD-1006",
+            template,
+            metadata,
+            mapping((semantic_key, pdf_field_name, True)),
+            True,
+            lesa=lesa,
+            additional_values={semantic_key: "caller-substituted-value"},
+        )
+
+
 @pytest.mark.asyncio
 async def test_mcp_tool_returns_embedded_pdf_and_metadata_only(template, metadata):
     async with Client(create_mcp_server()) as client:
