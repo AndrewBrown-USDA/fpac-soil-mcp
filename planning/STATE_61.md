@@ -52,3 +52,12 @@ Resume point: this file and `EXECUTION_PLAN_61.md`.
 
 Append one report per task after its targeted verification; keep each report
 within 15 lines.
+
+### 61.1.1 — Versioned draft-PDF artifact contract
+- Changed: `src\fpac_soil_mcp\domain\draft_forms.py`, `src\fpac_soil_mcp\models\draft_forms.py`, `src\fpac_soil_mcp\mcp\tools\__init__.py`, `tests\test_draft_forms.py`.
+- Code commit: `e904e73`.
+- Test: `uv run --frozen pytest tests\test_draft_forms.py -q --tb=short` — 18 passed.
+- Lint: `uv run --frozen ruff check src\fpac_soil_mcp\domain\draft_forms.py src\fpac_soil_mcp\models\draft_forms.py src\fpac_soil_mcp\mcp\tools\__init__.py tests\test_draft_forms.py` — all checks passed.
+- Format: `uv run --frozen ruff format --check src\fpac_soil_mcp\domain\draft_forms.py src\fpac_soil_mcp\models\draft_forms.py src\fpac_soil_mcp\mcp\tools\__init__.py tests\test_draft_forms.py` — 4 files already formatted.
+- Commands used `UV_PROJECT_ENVIRONMENT=.venv-plan61`; environment synchronized with `uv sync --frozen --dev --python 3.11` and removed after validation.
+- Deviations: none. Gotcha: default `.venv` could not replace its `pydantic_core` file (Windows access denied); pytest emitted the configured-loop-scope deprecation warning.
