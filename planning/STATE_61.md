@@ -59,7 +59,7 @@ Resume point: this file and `EXECUTION_PLAN_61.md`.
 | 61.2.1 | done | `2cddce3` |
 | 61.3.1 | done | `b7ad5df` |
 | 61.4.1 | done | `8dd1024` |
-| 61.5.1 | pending approval | — |
+| 61.5.1 | done | `c300194` |
 | 61.6.1 | blocked by 61.5.1 | — |
 
 ## Worker worktrees
@@ -108,3 +108,11 @@ within 15 lines.
 - Lint: `uv run --frozen ruff check tests\test_draft_form_transports.py` — passed.
 - Format: `uv run --frozen ruff format --check tests\test_draft_form_transports.py` — 1 file formatted.
 - Deviations: none. Tests used local synthetic PDFs only; results do not establish G88.
+
+### 61.5.1 — Align published draft-form descriptions with runtime metadata
+- Changed: `manifest.yaml`, `server.json` (only the `populate_draft_form` descriptions).
+- Code commit: `c300194`.
+- Targeted tests: `uv run --frozen pytest tests\test_server.py::TestServerInitialization::test_runtime_tool_metadata_matches_published_metadata tests\test_server.py::TestServerInitialization::test_published_tool_metadata_matches_manifest -q` — 2 passed.
+- Root offline suite: `uv run --frozen pytest -m "not live_network and not agent_eval" -q` — 1228 passed, 3 skipped, 45 deselected.
+- JSON/YAML parsing and `git diff --check` passed; published descriptions match runtime metadata.
+- Deviations: none. Initial default `.venv` attempt failed with Windows access denied replacing `pydantic_core`; synchronized and used isolated `.venv-plan61`, then removed it after validation.
