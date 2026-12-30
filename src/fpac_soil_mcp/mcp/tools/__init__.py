@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import base64
 from typing import TYPE_CHECKING
 
-from fpac_soil_mcp.domain.draft_forms import populate_draft_form
+from fastmcp.tools import ToolResult
+from mcp.types import BlobResourceContents, EmbeddedResource
+
+from fpac_soil_mcp.domain.draft_forms import populate_draft_form as build_draft_form
 from fpac_soil_mcp.mcp.tools.cdl_tools import (
     _parse_cdl_geometry,
     analyze_cdl_context,
@@ -29,6 +33,14 @@ from fpac_soil_mcp.mcp.tools.spatial_analysis_tools import (
     analyze_corridor_fppa,
     analyze_farmland_by_polygon,
 )
+from fpac_soil_mcp.models.draft_forms import (
+    DraftFormMapping,
+    DraftFormMetadata,
+    DraftFormResultMetadata,
+    DraftFormTemplate,
+    FormType,
+)
+from fpac_soil_mcp.models.lesa import PreliminaryLESAResponse
 from fpac_soil_mcp.models.spatial import (
     CorridorToolResponse,
     PolygonFarmlandAnalysisResponse,
@@ -37,6 +49,43 @@ from fpac_soil_mcp.models.spatial import (
 
 if TYPE_CHECKING:
     from fastmcp import FastMCP
+
+
+def populate_draft_form_tool(
+    form_type: FormType,
+    template: DraftFormTemplate,
+    metadata: DraftFormMetadata,
+    mapping: DraftFormMapping,
+    inputs_confirmed: bool,
+    lesa: PreliminaryLESAResponse | None = None,
+    additional_values: dict[str, str] | None = None,
+) -> ToolResult:
+    """Return a generated PDF as an embedded resource and metadata separately."""
+    result = build_draft_form(
+        form_type=form_type,
+        template=template,
+        metadata=metadata,
+        mapping=mapping,
+        inputs_confirmed=inputs_confirmed,
+        lesa=lesa,
+        additional_values=additional_values,
+    )
+    resource = EmbeddedResource(
+        type="resource",
+        resource=BlobResourceContents(
+            uri=f"urn:fpac-soil-mcp:draft-artifact:{result.metadata.artifact_sha256}",
+            mimeType="application/pdf",
+            blob=base64.b64encode(result.pdf_bytes).decode("ascii"),
+        ),
+    )
+    return ToolResult(
+        content=[resource],
+        structured_content=result.metadata.model_dump(mode="json"),
+    )
+
+
+populate_draft_form = populate_draft_form_tool
+
 
 __all__ = [
     "analyze_cdl_context",
@@ -67,12 +116,15 @@ def register_tools(mcp: FastMCP) -> None:
     mcp.tool(
         name="populate_draft_form",
         description=(
-            "Populate a caller-provided fillable AcroForm PDF as a watermarked review-only "
-            "AD-1006 (site) or NRCS-CPA-106 (linear corridor) draft. Maps project details "
-            "and optional preliminary LESA scores to caller-specified PDF text field names; "
-            "never fills signatures or issues an official NRCS determination."
+            "Populate a caller-provided application/pdf AcroForm template using a typed template "
+            "and versioned mapping record as a watermarked, review-only AD-1006 or NRCS-CPA-106 "
+            "draft (up to 10 MiB and 20 pages). Requires caller attestation inputs_confirmed=true. "
+            "Unavailable values remain blank and are reported. Returns an embedded PDF resource "
+            "with artifact metadata only in structured output; never fills signatures or issues "
+            "an official NRCS determination."
         ),
-    )(populate_draft_form)
+        output_schema=DraftFormResultMetadata.model_json_schema(),
+    )(populate_draft_form_tool)
     mcp.tool(
         name="get_farmland_classification_by_point",
         description=(
