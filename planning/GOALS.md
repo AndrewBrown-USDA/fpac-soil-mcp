@@ -1,8 +1,8 @@
 # Project Goals (`planning/GOALS.md`)
 
 Last Updated: 2026-12-29
-Source State: STATE_60.md; PR #151 and explicit user authorization to build out
-review-only draft form preparation.
+Source State: STATE_61.md; Plan 61 execution on the branch based on PR #151,
+with prior authorization to build out review-only draft-form preparation.
 
 Scope: extend caller-mapped, watermarked PDF preparation for AD-1006 and
 NRCS-CPA-106 across the MCP tool, agent app, and developer workbench. Preserve
@@ -11,22 +11,21 @@ official determinations, invent unavailable values, or include clearance
 letters, case archival, or annual reporting in this goal set. Use offline
 fixtures until any live or deployed validation is specifically authorized.
 
-## Circled Goal (Active Focus)
+## Delivered Goal (Plan 61)
 
 - **[G77]** The draft-form MCP interface has a bounded, versioned contract for
-  caller-supplied templates, explicit field mappings, verified inputs, and
+  caller-supplied templates, explicit field mappings, caller-attested inputs, and
   downloadable watermarked PDF artifacts with filled/missing-value metadata.
   - Why now: this is the shared seam for the server, agent UI, workbench, and
     evaluation. Agreeing the file and result contract first prevents each
     client from separately encoding base64 handling, missing-value semantics,
     and draft-status behavior.
-  - Exit criteria: contract tests cover AD-1006 and NRCS-CPA-106 fixtures,
-    invalid/unsupported templates, and missing values; the MCP result exposes
-    a usable PDF artifact and explicit draft metadata rather than requiring
-    clients to parse an opaque base64 JSON string.
-  - First action: prototype bounded PDF input/output through the in-memory MCP
-    client and supported transports; choose the smallest representation that
-    clients can upload and download without persistence.
+  - Exit criteria: met in Plan 61. Contract tests cover AD-1006 and
+    NRCS-CPA-106 fixtures, invalid/unsupported templates, and missing values;
+    the MCP result exposes an embedded PDF artifact and explicit draft
+    metadata rather than requiring clients to parse an opaque base64 JSON string.
+  - First action: completed in Plan 61 through in-memory MCP and local
+    transports, using bounded PDF input/output without server-side persistence.
 
 ## Sequenced Goals (Dependency DAG)
 
@@ -35,40 +34,55 @@ fixtures until any live or deployed validation is specifically authorized.
   embedding mapping rules in each screening tool; standard NRCS template
   mappings are enabled only after G87.
   - Depends on: G77.
+  - Status: Delivered for caller-supplied mappings in Plan 61; standard NRCS
+    mappings remain gated by G87.
 - **[G79]** Matching project metadata and preliminary screening/LESA values map
   deterministically to template fields; unavailable values stay blank and
   source values remain attributable.
   - Depends on: G77, G78.
+  - Status: Delivered in Plan 61; unavailable values remain blank and
+    provenance metadata excludes raw source values.
 - **[G80]** Each draft result reports its template identity/revision when
   known, populated and missing semantic keys, input provenance, and explicit
   preliminary-only status.
   - Depends on: G77, G78, G79.
+  - Status: Delivered in Plan 61.
 - **[G81]** Agent instructions distinguish permissible review-draft
   preparation from prohibited official completion, require user-supplied or
   approved templates and confirmation of supplied values, and forbid
   fabrication of missing fields.
   - Depends on: G77, G80.
+  - Status: Delivered as agent policy in Plan 61; the chat upload/download UI
+    remains deferred under G82.
 - **[G82]** The Databricks chat UI supports selecting or uploading a template,
   reviewing field mappings and missing inputs, and downloading the watermarked
   PDF without rendering its base64 payload as ordinary text.
   - Depends on: G77-G81, G84-G85.
+  - Status: Deferred; the current chat UI cannot supply the typed PDF bytes or
+    download the embedded artifact.
 - **[G83]** The developer workbench has a file-oriented draft-form call path
   for loading templates, reviewing mapping/result metadata, and downloading
   the generated PDF.
   - Depends on: G77, G78, G80, G84.
+  - Status: Deferred.
 - **[G84]** Offline contract and prompt-policy checks cover both form types,
   complete/incomplete values, protected and unsupported fields, watermarking,
   artifact delivery, and draft-versus-official wording; model-based evaluation
   runs only in an authorized tier.
   - Depends on: G77-G81.
+  - Status: Delivered through offline MCP contract and prompt-policy tests;
+    no model-based evaluation was run.
 - **[G85]** Local MCP transports have tested file-size and response behavior,
   and template/output logging, privacy, and retention rules are documented with
   explicit deployment acceptance criteria.
   - Depends on: G77.
+  - Status: Delivered through local stdio/Streamable HTTP tests and README
+    retention/deployment guidance; this does not establish G88.
 - **[G86]** A traceable evidence package links the draft PDF to the matching
   screening/LESA results and their provenance without representing the draft
   as an official record.
   - Depends on: G79, G80.
+  - Status: Deferred.
 
 ## Independent Backlog
 

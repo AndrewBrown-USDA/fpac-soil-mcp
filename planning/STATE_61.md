@@ -2,9 +2,10 @@
 
 Branch: `feature/g77-draft-form-integration`, created from
 `plan/g77-draft-form-integration` at `33eb401`.
-Plan status: waves 1-4 complete; final closeout task 61.6.1 pending.
+Plan status: waves 1-5 complete; G77-G81, G84, and G85 locally delivered;
+G82, G83, and G86 deferred; G87 and G88 remain externally gated.
 Planning files are tracked. No remote actions are authorized.
-Resume point: this file and `EXECUTION_PLAN_61.md`.
+Closeout complete; this file and `EXECUTION_PLAN_61.md` record the final state.
 
 ## Baseline
 
@@ -51,6 +52,26 @@ Resume point: this file and `EXECUTION_PLAN_61.md`.
 - The full root offline rerun passed: 1228 passed, 3 skipped, 45 deselected.
   Root Ruff check and format check also passed.
 
+## Final validation and closeout
+
+- `uv run --frozen ruff check .` — passed.
+- `uv run --frozen ruff format --check .` — passed; 864 files already
+  formatted.
+- `uv run --frozen pytest -m "not live_network and not agent_eval" -q` —
+  1228 passed, 3 skipped, 45 deselected.
+- `uv run --frozen pytest eval\contract -q` — 63 passed.
+- From `apps\agent-fpac-soil-openai-sdk`, using Python 3.11:
+  `uv run --frozen pytest tests\test_draft_form_policy.py -q` — 4 passed.
+- From `apps\agent-fpac-soil-openai-sdk`, using Python 3.11:
+  `uv run --frozen pytest tests -q` — 360 passed, 1 failed. The sole failure
+  remains the recorded Windows path-separator baseline in
+  `test_local_mlflow_tracing_is_opt_in_and_uses_external_store`; baseline was
+  356 passed and the same 1 failed. The four added policy tests pass; no
+  incidental change was made to the baseline assertion.
+- No live network, model, deployed, database, or external-artifact checks were
+  run. Local transport tests do not establish G88. The generated root/app
+  validation environments were isolated from the repository `.venv`.
+
 ## Wave board
 
 | Task | Status | Code commit |
@@ -60,7 +81,7 @@ Resume point: this file and `EXECUTION_PLAN_61.md`.
 | 61.3.1 | done | `b7ad5df` |
 | 61.4.1 | done | `8dd1024` |
 | 61.5.1 | done | `c300194` |
-| 61.6.1 | pending approval | — |
+| 61.6.1 | done | planning-only closeout |
 
 ## Worker worktrees
 
@@ -116,3 +137,10 @@ within 15 lines.
 - Root offline suite: `uv run --frozen pytest -m "not live_network and not agent_eval" -q` — 1228 passed, 3 skipped, 45 deselected.
 - JSON/YAML parsing and `git diff --check` passed; published descriptions match runtime metadata.
 - Deviations: none. Initial default `.venv` attempt failed with Windows access denied replacing `pydantic_core`; synchronized and used isolated `.venv-plan61`, then removed it after validation.
+
+### 61.6.1 — Reconcile plan state and goals
+- Changed: `planning\GOALS.md`, `planning\MASTER_PLAN.md`, `planning\STATE_61.md`, and this closeout checklist.
+- Code commit: none; planning-only closeout.
+- Final root lint, format, offline suite, and T0 results are recorded above; the app suite retains only its known Windows path-separator baseline failure.
+- Updated goal statuses to distinguish local delivery from deferred UI/workbench/evidence work and external standard-template/deployment gates.
+- No scope deviations; no remote actions or live/deployed checks.
