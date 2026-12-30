@@ -62,3 +62,12 @@ within 15 lines.
 - Format: `uv run --frozen ruff format --check src\fpac_soil_mcp\domain\draft_forms.py src\fpac_soil_mcp\models\draft_forms.py src\fpac_soil_mcp\mcp\tools\__init__.py tests\test_draft_forms.py` — 4 files already formatted.
 - Commands used `UV_PROJECT_ENVIRONMENT=.venv-plan61`; environment synchronized with `uv sync --frozen --dev --python 3.11` and removed after validation.
 - Deviations: none. Gotcha: default `.venv` could not replace its `pydantic_core` file (Windows access denied); pytest emitted the configured-loop-scope deprecation warning.
+
+### 61.2.1 — Cover the public contract and document it
+- Changed: `eval\contract\test_contract.py`, `AGENTS.md`, `README.md`, `manifest.yaml`, `server.json`.
+- Code commit: `2cddce3`.
+- T0: `uv run --frozen pytest eval\contract -q` — 63 passed.
+- Regression: `uv run --frozen pytest tests\test_draft_forms.py -q` — 18 passed.
+- Lint: `uv run --frozen ruff check eval\contract\test_contract.py` — passed.
+- Format: `uv run --frozen ruff format --check eval\contract\test_contract.py` — 1 file formatted.
+- Deviations: none. Gotcha: initial default `.venv` operation hit Windows `pydantic_core` access denied; the acceptance commands passed independently.
