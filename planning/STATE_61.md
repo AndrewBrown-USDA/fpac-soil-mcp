@@ -1,7 +1,8 @@
 # STATE_61: Versioned draft-PDF artifact contract
 
-Branch: `plan/g77-draft-form-integration`, based on `08368c3`.
-Plan status: approved for planning-only commit; no implementation tasks started.
+Branch: `feature/g77-draft-form-integration`, created from
+`plan/g77-draft-form-integration` at `33eb401`.
+Plan status: wave 1 complete; task 61.1.1 verified and committed.
 Planning files are tracked. No remote actions are authorized.
 Resume point: this file and `EXECUTION_PLAN_61.md`.
 
@@ -42,8 +43,8 @@ Resume point: this file and `EXECUTION_PLAN_61.md`.
 
 | Task | Status | Code commit |
 | --- | --- | --- |
-| 61.1.1 | pending approval | — |
-| 61.2.1 | blocked by 61.1.1 | — |
+| 61.1.1 | done | `e904e73` |
+| 61.2.1 | pending approval | — |
 | 61.3.1 | blocked by 61.1.1, 61.2.1; separate worktree for wave 3 | — |
 | 61.4.1 | blocked by 61.1.1, 61.2.1; separate worktree for wave 3 | — |
 | 61.5.1 | blocked by 61.2.1, 61.3.1, 61.4.1 | — |

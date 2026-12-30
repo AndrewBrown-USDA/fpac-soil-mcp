@@ -17,8 +17,10 @@ work, template persistence, case storage, or official form completion.
 
 ## Decisions (confirmed 2026-12-29)
 
-- Use the `plan/g77-draft-form-integration` branch, based on PR #151 head
-  `08368c30c02fd1722fa10689d4aa00b9a33eefbe`.
+- After plan approval, the user requested a feature branch. Execute on
+  `feature/g77-draft-form-integration`, created from
+  `plan/g77-draft-form-integration` at `33eb401`. The plan branch was based on
+  PR #151 head `08368c30c02fd1722fa10689d4aa00b9a33eefbe`.
 - Track Plan 61 artifacts; keep planning-only commits separate from code
   commits. No push, PR, comment, or deployment is authorized.
 - Request input is a typed template object with `media_type:
