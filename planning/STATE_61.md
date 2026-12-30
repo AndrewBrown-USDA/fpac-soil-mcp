@@ -87,3 +87,11 @@ within 15 lines.
 - Format: `uv run --frozen ruff format --check tests\test_draft_form_policy.py` — 1 file already formatted.
 - Commands ran from the app directory with `UV_PYTHON=3.11`; no implementation deviations.
 - Warnings: pytest reported unknown config option `asyncio_mode`, and uv warned that inherited `VIRTUAL_ENV` points to the root checkout. Without `UV_PYTHON=3.11`, uv selected Python 3.15 and PyYAML failed to build because MSVC is unavailable.
+
+### 61.4.1 — Verify local transport and retention behavior
+- Changed: `tests\test_draft_form_transports.py`.
+- Code commit: `8dd1024`.
+- Test: `uv run --frozen pytest tests\test_draft_form_transports.py -q` — 6 passed.
+- Lint: `uv run --frozen ruff check tests\test_draft_form_transports.py` — passed.
+- Format: `uv run --frozen ruff format --check tests\test_draft_form_transports.py` — 1 file formatted.
+- Deviations: none. Tests used local synthetic PDFs only; results do not establish G88.
