@@ -104,7 +104,8 @@ parallel only in separate worktrees.
 | 1 | 61.1.1 | Versioned typed request, PDF artifact, and MCP result contract | approval |
 | 2 | 61.2.1 | T0 contract coverage and public API documentation | 61.1.1 |
 | 3 | 61.3.1, 61.4.1 | Agent policy plus local transport and no-retention checks | 61.1.1, 61.2.1 |
-| 4 | 61.5.1 | Reconcile goal/master-plan status and close out state | 61.2.1, 61.3.1, 61.4.1 |
+| 4 | 61.5.1 | Align published draft-form descriptions with runtime metadata | 61.2.1 |
+| 5 | 61.6.1 | Reconcile goal/master-plan status and close out state | 61.2.1, 61.3.1, 61.4.1, 61.5.1 |
 
 ## Task specifications
 
@@ -272,7 +273,36 @@ G88.
   rejection, and absence of raw data in server-controlled logs/storage.
 - No live network, database, external artifact root, or model is required.
 
-### 61.5.1 — Reconcile plan state and goals (orchestrator-owned)
+### 61.5.1 — Align published draft-form descriptions with runtime metadata
+
+**Must edit**
+
+- `manifest.yaml`
+- `server.json`
+
+**Goal and constraints**
+
+Keep the published `populate_draft_form` descriptions identical to the runtime
+tool description in `src\fpac_soil_mcp\mcp\tools\__init__.py`. A full root
+offline run after wave 3 found the server-registry consistency test failing
+because these descriptions diverged. Do not change runtime code or unrelated
+tool descriptions; retain the preliminary-only and review-draft boundary.
+
+**Anchors and references**
+
+- `src\fpac_soil_mcp\mcp\tools\__init__.py`: registered
+  `populate_draft_form` description.
+- `tests\test_server.py`: `test_runtime_tool_metadata_matches_published_metadata`
+  and `test_published_tool_metadata_matches_manifest`.
+
+**Acceptance**
+
+- `uv run --frozen pytest tests\test_server.py::TestServerInitialization::test_runtime_tool_metadata_matches_published_metadata tests\test_server.py::TestServerInitialization::test_published_tool_metadata_matches_manifest -q`
+- `uv run --frozen pytest -m "not live_network and not agent_eval" -q`
+- Confirm both registry descriptions exactly match the runtime and remain
+  parseable as JSON/YAML; run `git diff --check`.
+
+### 61.6.1 — Reconcile plan state and goals (orchestrator-owned)
 
 **Must edit**
 

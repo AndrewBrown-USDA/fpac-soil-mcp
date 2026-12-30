@@ -2,7 +2,8 @@
 
 Branch: `feature/g77-draft-form-integration`, created from
 `plan/g77-draft-form-integration` at `33eb401`.
-Plan status: waves 1-2 complete; wave 3 worktrees prepared for micro-planning.
+Plan status: waves 1-3 tasks integrated; registry-metadata regression found;
+task 61.5.1 added before final closeout.
 Planning files are tracked. No remote actions are authorized.
 Resume point: this file and `EXECUTION_PLAN_61.md`.
 
@@ -39,15 +40,27 @@ Resume point: this file and `EXECUTION_PLAN_61.md`.
   locked environment. No dependency manifest or lockfile changed.
 - No live, deployed, model, database, or external-artifact tests were run.
 
+## Regression finding
+
+- The first full root offline run after wave 3 failed:
+  `uv run --frozen pytest -m "not live_network and not agent_eval" -q` —
+  1 failed, 1227 passed, 3 skipped, 45 deselected.
+- Failure: `tests\test_server.py::TestServerInitialization::test_runtime_tool_metadata_matches_published_metadata`;
+  the `populate_draft_form` runtime description differs from `server.json`
+  and `manifest.yaml`. Root Ruff check and format check passed.
+- Task 61.5.1 aligns the two published descriptions; rerun the offline suite
+  before task 61.6.1 closeout.
+
 ## Wave board
 
 | Task | Status | Code commit |
 | --- | --- | --- |
 | 61.1.1 | done | `e904e73` |
 | 61.2.1 | done | `2cddce3` |
-| 61.3.1 | pending approval; separate worktree required | — |
-| 61.4.1 | pending approval; separate worktree required | — |
-| 61.5.1 | blocked by 61.2.1, 61.3.1, 61.4.1 | — |
+| 61.3.1 | done | `b7ad5df` |
+| 61.4.1 | done | `8dd1024` |
+| 61.5.1 | pending approval | — |
+| 61.6.1 | blocked by 61.5.1 | — |
 
 ## Worker worktrees
 
