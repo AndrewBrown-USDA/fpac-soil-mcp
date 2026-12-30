@@ -71,3 +71,11 @@ within 15 lines.
 - Lint: `uv run --frozen ruff check eval\contract\test_contract.py` — passed.
 - Format: `uv run --frozen ruff format --check eval\contract\test_contract.py` — 1 file formatted.
 - Deviations: none. Gotcha: initial default `.venv` operation hit Windows `pydantic_core` access denied; the acceptance commands passed independently.
+
+### 61.4.1 — Verify local transport and retention behavior
+- Changed: `tests\test_draft_form_transports.py`.
+- Code commit: `8dd1024`.
+- Test: `uv run --frozen pytest tests\test_draft_form_transports.py -q` — 6 passed.
+- Lint: `uv run --frozen ruff check tests\test_draft_form_transports.py` — passed.
+- Format: `uv run --frozen ruff format --check tests\test_draft_form_transports.py` — 1 file formatted.
+- Deviations: none. Tests used local synthetic PDFs only; results do not establish G88.
