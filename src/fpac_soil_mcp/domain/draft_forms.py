@@ -4,20 +4,29 @@ from __future__ import annotations
 
 import base64
 import binascii
+import hashlib
 import re
+from dataclasses import dataclass
 from io import BytesIO
-from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
 from pypdf import PdfReader, PdfWriter
 from reportlab.pdfgen import canvas
 
 from fpac_soil_mcp.core.constants import REGULATORY_NOTICE
 from fpac_soil_mcp.core.privacy import assert_public_payload
+from fpac_soil_mcp.models.draft_forms import (
+    DraftFormMapping,
+    DraftFormMetadata,
+    DraftFormProvenance,
+    DraftFormResultMetadata,
+    DraftFormTemplate,
+    FormType,
+)
 from fpac_soil_mcp.models.lesa import PreliminaryLESAResponse
 
 DRAFT_WATERMARK = "PRELIMINARY SCREENING - NOT AN OFFICIAL NRCS DETERMINATION"
 MAX_TEMPLATE_BYTES = 10 * 1024 * 1024
+MAX_ARTIFACT_BYTES = 10 * 1024 * 1024
 MAX_PAGES = 20
 PROTECTED_SIGN_TOKENS = {"sign", "signed", "signer", "signature", "signing", "signatory"}
 
@@ -31,29 +40,12 @@ def _has_protected_term(value: str) -> bool:
     )
 
 
-class DraftFormMetadata(BaseModel):
-    """Project details supplied by the requesting agency for the draft."""
+@dataclass(frozen=True)
+class DraftFormResult:
+    """Generated PDF bytes and metadata for the MCP artifact boundary."""
 
-    model_config = ConfigDict(extra="forbid")
-
-    project_name: str = Field(min_length=1)
-    agency: str = Field(min_length=1)
-    project_type: str = Field(min_length=1)
-    county: str = Field(min_length=1)
-    state: str = Field(min_length=1)
-    date_received: str | None = None
-    date_evaluated: str | None = None
-
-
-class DraftFormResult(BaseModel):
-    """Base64 PDF artifact and a record of what was or was not populated."""
-
-    form_type: Literal["AD-1006", "NRCS-CPA-106"]
-    pdf_base64: str
-    filled_fields: list[str]
-    missing_values: list[str]
-    watermark: str = DRAFT_WATERMARK
-    regulatory_notice: str = REGULATORY_NOTICE
+    pdf_bytes: bytes
+    metadata: DraftFormResultMetadata
 
 
 def _draft_overlay(width: float, height: float) -> bytes:
@@ -77,20 +69,21 @@ def _draft_overlay(width: float, height: float) -> bytes:
 
 
 def populate_draft_form(
-    form_type: Literal["AD-1006", "NRCS-CPA-106"],
-    template_base64: str,
+    form_type: FormType,
+    template: DraftFormTemplate,
     metadata: DraftFormMetadata,
-    field_map: dict[str, str],
+    mapping: DraftFormMapping,
+    inputs_confirmed: bool,
     lesa: PreliminaryLESAResponse | None = None,
     additional_values: dict[str, str] | None = None,
 ) -> DraftFormResult:
     """Fill named text fields in a user-supplied PDF, never official or signature fields.
 
-    field_map maps semantic keys (such as project_name or le_score) to the actual
-    field names in the supplied fillable PDF. Unavailable values stay blank.
+    The versioned mapping identifies caller-selected fields. Unavailable values
+    stay blank, and ``inputs_confirmed`` records caller attestation only.
     """
-    if not field_map:
-        raise ValueError("field_map must map at least one value to a PDF text field.")
+    if inputs_confirmed is not True:
+        raise ValueError("inputs_confirmed must be true caller attestation.")
     if lesa is not None:
         expected = "site" if form_type == "AD-1006" else "corridor"
         if lesa.project_type != expected or lesa.project_name != metadata.project_name:
@@ -100,6 +93,10 @@ def populate_draft_form(
 
     assert_public_payload(additional_values or {})
     values = {**metadata.model_dump(), "le_score": None, "sa_score": None, "total_score": None}
+    mapping_by_key = {entry.semantic_key: entry for entry in mapping.mappings}
+    if len(mapping_by_key) != len(mapping.mappings):
+        raise ValueError("Each semantic key must have exactly one PDF field mapping.")
+    field_map = {entry.semantic_key: entry.pdf_field_name for entry in mapping.mappings}
     if lesa is not None:
         le = lesa.land_evaluation.candidate_le_score
         values.update(
@@ -130,7 +127,7 @@ def populate_draft_form(
 
     for key, name in field_map.items():
         if not key.strip() or not isinstance(name, str) or not name.strip():
-            raise ValueError("Field map keys and PDF field names must be non-empty strings.")
+            raise ValueError("Mapping semantic keys and PDF field names must be non-empty strings.")
         if _has_protected_term(key) or _has_protected_term(name):
             raise ValueError(
                 f"Official, determination, certification and signature fields cannot be filled: {key}"
@@ -140,6 +137,7 @@ def populate_draft_form(
     if len(set(field_map.values())) != len(field_map):
         raise ValueError("Each semantic key must map to a distinct PDF field.")
 
+    template_base64 = template.content_base64
     if len(template_base64) > MAX_TEMPLATE_BYTES * 4 // 3 + 8:
         raise ValueError("PDF template exceeds the 10 MiB limit.")
     try:
@@ -186,7 +184,17 @@ def populate_draft_form(
     field_values = {
         field_map[key]: values[key] if values[key] is not None else "" for key in field_map
     }
-    filled = {name: value for name, value in field_values.items() if value}
+    populated = [key for key in field_map if values[key] is not None and values[key] != ""]
+    missing_required = [
+        key
+        for key in field_map
+        if mapping_by_key[key].required and (values[key] is None or values[key] == "")
+    ]
+    missing_optional = [
+        key
+        for key in field_map
+        if not mapping_by_key[key].required and (values[key] is None or values[key] == "")
+    ]
     writer = PdfWriter()
     writer.append(reader)
     writer.update_page_form_field_values(None, field_values, auto_regenerate=False)
@@ -198,9 +206,41 @@ def populate_draft_form(
         page.merge_translated_page(overlay.pages[0], left, bottom)
     output = BytesIO()
     writer.write(output)
-    return DraftFormResult(
+    artifact = output.getvalue()
+    if len(artifact) > MAX_ARTIFACT_BYTES:
+        raise ValueError("Generated PDF exceeds the 10 MiB limit.")
+    provenance = []
+    for key in field_map:
+        if key in DraftFormMetadata.model_fields:
+            source_kind = "project_metadata"
+            source_path = f"metadata.{key}"
+        elif key in {"le_score", "sa_score", "total_score"}:
+            source_kind = "preliminary_lesa"
+            source_path = f"lesa.{key}"
+        else:
+            source_kind = "additional_value"
+            source_path = f"additional_values.{key}"
+        provenance.append(
+            DraftFormProvenance(
+                semantic_key=key,
+                source_kind=source_kind,
+                source_path=source_path,
+                caller_attested=True,
+            )
+        )
+    result_metadata = DraftFormResultMetadata(
         form_type=form_type,
-        pdf_base64=base64.b64encode(output.getvalue()).decode("ascii"),
-        filled_fields=list(filled),
-        missing_values=[key for key in field_map if values[key] is None],
+        filename=f"{form_type.lower().replace('-', '_')}_review_draft.pdf",
+        template_id=mapping.template_id,
+        template_revision=mapping.template_revision,
+        template_sha256=hashlib.sha256(template).hexdigest(),
+        artifact_sha256=hashlib.sha256(artifact).hexdigest(),
+        populated_semantic_keys=populated,
+        missing_required_semantic_keys=missing_required,
+        missing_optional_semantic_keys=missing_optional,
+        inputs_confirmed=inputs_confirmed,
+        provenance=provenance,
+        watermark=DRAFT_WATERMARK,
+        regulatory_notice=REGULATORY_NOTICE,
     )
+    return DraftFormResult(pdf_bytes=artifact, metadata=result_metadata)

@@ -136,9 +136,43 @@ See the [tool usage guide](docs/tool-usage.md) for argument examples and result 
 > **IMPORTANT LIMITATION**:
 > Results are preliminary screening information, not an official FPPA determination. The server can calculate candidate Land Evaluation and Site Assessment scores from available data and supplied inputs, but does not issue official scores, complete Form AD-1006 or NRCS-CPA-106, or replace review by USDA NRCS. Contact the appropriate USDA NRCS office for formal review.
 
-The `populate_draft_form` tool can fill a **caller-supplied fillable AcroForm PDF** for either AD-1006 (site projects) or NRCS-CPA-106 (linear projects such as pipelines and highways). Supply `form_type`, the PDF as `template_base64`, project `metadata`, and a `field_map` from semantic keys to the PDF's actual text-field names. Optional `lesa` must be a matching `PreliminaryLESAResponse` from `calculate_preliminary_lesa`; optional `additional_values` supply other human-verified text fields. Available keys include `project_name`, `agency`, `project_type`, `county`, `state`, `date_received`, `date_evaluated`, `le_score`, `sa_score`, and `total_score`. For example, `"field_map": {"project_name": "ProjectName", "le_score": "PartVScore"}` targets fields named `ProjectName` and `PartVScore` in the supplied PDF. Inspect field names with a PDF editor or `pypdf.PdfReader(...).get_fields()`.
+The `populate_draft_form` tool accepts a **caller-supplied fillable AcroForm PDF** for AD-1006 (site projects) or NRCS-CPA-106 (linear projects). Its request uses a typed `template` (`media_type: "application/pdf"` and `content_base64`) and a versioned `mapping` record containing `schema_version`, caller-declared `template_id` and `template_revision`, and mappings from semantic keys to PDF text-field names with required/optional status. The caller must set `inputs_confirmed: true` to attest that supplied inputs are confirmed; the server records the assertion but does not verify its truth. Optional `lesa` must be a matching `PreliminaryLESAResponse` from `calculate_preliminary_lesa`; optional `additional_values` supply other text values.
 
-The response contains a base64-encoded watermarked PDF, `filled_fields`, and `missing_values` for unavailable mapped inputs. Incomplete LESA scores remain blank. Templates must be unsigned, unencrypted, fillable AcroForm PDFs (not flat or XFA forms), at most 10 MiB and 20 pages. The tool does not fetch or bundle agency forms, fill signature/certification fields, or issue a completed or official NRCS form. Review every field with the appropriate NRCS office before use; avoid submitting sensitive producer data to an untrusted MCP deployment.
+Example request shape (the template content below is a placeholder for the caller's PDF bytes encoded as base64):
+
+```json
+{
+  "form_type": "AD-1006",
+  "template": {
+    "media_type": "application/pdf",
+    "content_base64": "<base64-encoded caller-supplied PDF>"
+  },
+  "metadata": {
+    "project_name": "Example project",
+    "agency": "Example agency",
+    "project_type": "site",
+    "county": "Example county",
+    "state": "CO"
+  },
+  "mapping": {
+    "schema_version": "1.0",
+    "template_id": "caller-template",
+    "template_revision": "revision-1",
+    "mappings": [
+      {
+        "semantic_key": "project_name",
+        "pdf_field_name": "ProjectName",
+        "required": true
+      }
+    ]
+  },
+  "inputs_confirmed": true
+}
+```
+
+The tool returns the generated, watermarked PDF as an `application/pdf` embedded resource; structured output contains artifact metadata, not `pdf_base64` or source field values. It reports populated, missing-required, and missing-optional semantic keys. Unavailable mapped values remain blank, including missing LESA scores. Templates must be unsigned, unencrypted, fillable AcroForm PDFs (not flat or XFA forms), no more than 10 MiB and 20 pages; the generated PDF is also capped at 10 MiB. Streamable HTTP accepts request bodies up to 16 MiB so a maximum-size PDF encoded as base64 plus its JSON request can reach the tool-level 10 MiB validation. The server does not persist or log raw templates, generated PDF bytes, or field values. This is a preliminary, review-only artifact, not an official determination or completed NRCS form; the tool does not fetch or bundle agency forms or fill signature/certification fields.
+
+Before use, verify the selected MCP client's trace/log retention policy: downstream client traces and logs are outside the server's retention guarantee. Deployed size, latency, and retention behavior must be verified separately under the G88 acceptance gate; this local contract does not establish G87 template availability or G88 deployment acceptance. Review every draft with the appropriate NRCS office before use.
 
 ---
 
@@ -297,7 +331,7 @@ MCP tool discovery provides the full input and output schemas; the
 
 | Tool | What it does |
 | :--- | :--- |
-| `populate_draft_form` | Populate a user-supplied fillable AD-1006 or NRCS-CPA-106 PDF as a watermarked, non-official draft. |
+| `populate_draft_form` | Fill a typed caller-supplied PDF template using a versioned field mapping; return a watermarked, review-only embedded PDF and metadata, not an official determination. |
 | `explain_fppa_screening_scope` | Explain the difference between preliminary screening and formal FPPA review. |
 | `list_farmland_classes` | List USDA NRCS farmland-class categories and regulatory references. |
 | `get_farmland_classification_by_point` | Look up soil map unit and farmland classification at a coordinate. |

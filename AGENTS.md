@@ -43,6 +43,7 @@ uv run pytest -m live_network
 - `src\fpac_soil_mcp\models\case.py` - FPPA case records and reviews.
 - `src\fpac_soil_mcp\models\integration.py` - census geography and agricultural-statistics schemas.
 - `src\fpac_soil_mcp\models\spatial.py` and `src\fpac_soil_mcp\models\lesa.py` - polygon/corridor responses, alternatives, productivity selectors, and Site Assessment inputs/results.
+- `src\fpac_soil_mcp\models\draft_forms.py` - typed caller-supplied PDF templates, versioned mappings, and metadata for review-only draft artifacts.
 - `src\fpac_soil_mcp\models\coverage.py` - shared soil-mapping and rating-coverage vocabularies.
 - `src\fpac_soil_mcp\core\authority.py` - statutory and regulatory authority references, determination categories, and legal thresholds.
 - `src\fpac_soil_mcp\core\privacy.py` - data governance, section 1619 compliance, and coordinate privacy guardrails.

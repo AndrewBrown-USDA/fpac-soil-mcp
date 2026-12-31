@@ -20,13 +20,13 @@ def main() -> None:
     # Deferred import to allow config testing prior to full app creation
     try:
         from fpac_soil_mcp.core.config import settings
-        from fpac_soil_mcp.mcp.app import create_mcp_server
+        from fpac_soil_mcp.mcp.app import create_mcp_server, run_http_server
 
         server = create_mcp_server()
         if settings.mcp_transport.lower() == "sse":
             server.run(transport="sse", host=settings.mcp_host, port=settings.mcp_port)
         elif settings.mcp_transport.lower() in ("http", "streamable-http"):
-            server.run(transport="http", host=settings.mcp_host, port=settings.mcp_port)
+            run_http_server(server, host=settings.mcp_host, port=settings.mcp_port)
         else:
             server.run(transport="stdio")
     except ImportError:

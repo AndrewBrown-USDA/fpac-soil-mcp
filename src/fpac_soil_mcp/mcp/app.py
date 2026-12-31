@@ -2,7 +2,11 @@
 
 import logging
 
+import uvicorn
 from fastmcp import FastMCP
+from fastmcp import settings as fastmcp_settings
+from fastmcp.utilities.cli import log_server_banner
+from starlette.applications import Starlette
 
 from fpac_soil_mcp.core.config import settings
 from fpac_soil_mcp.mcp.prompts import register_prompts
@@ -11,6 +15,7 @@ from fpac_soil_mcp.mcp.routes import register_routes
 from fpac_soil_mcp.mcp.tools import register_tools
 
 logger = logging.getLogger(__name__)
+MAX_HTTP_REQUEST_BODY_BYTES = 16 * 1024 * 1024
 
 
 def create_mcp_server() -> FastMCP:
@@ -37,6 +42,29 @@ def create_mcp_server() -> FastMCP:
     return server
 
 
+def create_http_app(server: FastMCP) -> Starlette:
+    """Create the Streamable HTTP app with room for a maximum-size PDF request."""
+    return server.http_app(
+        transport="http",
+        max_request_body_size=MAX_HTTP_REQUEST_BODY_BYTES,
+    )
+
+
+def run_http_server(server: FastMCP, host: str, port: int) -> None:
+    """Run the configured Streamable HTTP app."""
+    if fastmcp_settings.show_server_banner:
+        log_server_banner(server=server)
+    uvicorn.run(
+        create_http_app(server),
+        host=host,
+        port=port,
+        log_level=fastmcp_settings.log_level.lower(),
+        lifespan="on",
+        timeout_graceful_shutdown=2,
+        ws="websockets-sansio",
+    )
+
+
 # Default server instance for module-level import
 mcp = create_mcp_server()
 
@@ -49,7 +77,7 @@ def main() -> None:
     if settings.mcp_transport.lower() == "sse":
         mcp.run(transport="sse", host=settings.mcp_host, port=settings.mcp_port)
     elif settings.mcp_transport.lower() in ("http", "streamable-http"):
-        mcp.run(transport="http", host=settings.mcp_host, port=settings.mcp_port)
+        run_http_server(mcp, host=settings.mcp_host, port=settings.mcp_port)
     else:
         mcp.run(transport="stdio")
 
