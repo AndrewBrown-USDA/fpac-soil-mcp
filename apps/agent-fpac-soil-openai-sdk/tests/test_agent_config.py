@@ -83,7 +83,9 @@ def test_local_mlflow_tracing_is_opt_in_and_uses_external_store(monkeypatch, tmp
         == f"sqlite:///{config.DEFAULT_LOCAL_MLFLOW_TRACKING_URI}"
     )
     assert config.local_mlflow_tracking_uri().startswith("sqlite:///")
-    assert ".local/share/fpac-soil/mlflow/mlflow.db" in config.local_mlflow_tracking_uri()
+    assert ".local/share/fpac-soil/mlflow/mlflow.db" in config.local_mlflow_tracking_uri().replace(
+        "\\", "/"
+    )
 
     monkeypatch.setenv("FPAC_LOCAL_MLFLOW_TRACING", "1")
     assert config.local_mlflow_tracing_enabled()
