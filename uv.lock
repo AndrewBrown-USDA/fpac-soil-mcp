@@ -1173,6 +1173,7 @@ dependencies = [
     { name = "pyproj", version = "3.8.0", source = { registry = "https://pypi.org/simple/" }, marker = "python_full_version >= '3.12'" },
     { name = "reportlab" },
     { name = "shapely" },
+    { name = "uvicorn" },
 ]
 
 [package.dev-dependencies]
@@ -1197,6 +1198,7 @@ requires-dist = [
     { name = "pyproj", specifier = ">=3.6.0" },
     { name = "reportlab", specifier = ">=4.0,<5" },
     { name = "shapely", specifier = ">=2.0.0" },
+    { name = "uvicorn", specifier = ">=0.30.0" },
 ]
 
 [package.metadata.requires-dev]

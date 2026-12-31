@@ -24,7 +24,7 @@ from fpac_soil_mcp.domain.draft_forms import (
     MAX_ARTIFACT_BYTES,
     MAX_TEMPLATE_BYTES,
 )
-from fpac_soil_mcp.mcp.app import create_mcp_server
+from fpac_soil_mcp.mcp.app import create_http_app, create_mcp_server
 from fpac_soil_mcp.models.draft_forms import (
     DraftFormMapping,
     DraftFormMappingEntry,
@@ -154,9 +154,7 @@ async def _stdio_client(log_path: Path) -> AsyncIterator[Client]:
 async def _streamable_http_client(
     app=None,
 ) -> AsyncIterator[Client]:
-    server_app = (app or create_mcp_server()).http_app(
-        transport="http", max_request_body_size=32 * 1024 * 1024
-    )
+    server_app = create_http_app(app or create_mcp_server())
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     sock.bind(("127.0.0.1", 0))
