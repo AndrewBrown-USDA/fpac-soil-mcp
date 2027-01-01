@@ -19,7 +19,7 @@ dependencies = [
     "shapely>=2.0.0",
     "pyproj>=3.6.0",
     "pypdf>=6.0,<8",
-    "reportlab>=4.0,<5",
+    "reportlab>=4.0,<6",
     "uvicorn>=0.30.0",
 ]
 
